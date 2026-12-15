@@ -436,7 +436,7 @@ function slice(a, b, stepM = 0) { // route polyline between two distances
 }
 function offsetM(p, brg, m) { return [p[0] + m * Math.cos(rad(brg)) / 110540, p[1] + m * Math.sin(rad(brg)) / (111320 * Math.cos(rad(p[0])))]; }
 function fmtDist(m) {
-  if (m < 1000) return [m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50, 'm'];
+  if (m < 975) return [m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50, 'm'];
   return [m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000), 'km'];
 }
 const fd = m => fmtDist(m).join(' ');
