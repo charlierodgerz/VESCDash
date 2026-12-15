@@ -219,6 +219,10 @@ label.set small{display:block;color:var(--mut);font-size:12px;font-weight:500;ma
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 "use strict";
+if (!window.maplibregl) {
+  document.body.innerHTML = '<div style="padding:calc(env(safe-area-inset-top) + 40px) 24px;font:16px/1.5 Inter,sans-serif;color:#f3f6fb;max-width:520px;margin:auto"><h2 style="margin:0 0 10px">The map can\'t load here</h2><p>LanePilot needs internet access for the map, routes and your location. File previews (like inside the Claude app or the Files app) block all of that.</p><p>Open it from a website link instead: host it on GitHub Pages or Netlify, open the link in Safari, then tap Share → Add to Home Screen.</p></div>';
+  throw new Error('maplibre not loaded');
+}
 /* ============================================================
    LanePilot: lane-first navigation
    OpenStreetMap data via OSRM (routes + lanes), Overpass (speed
