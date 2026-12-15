@@ -5,6 +5,7 @@ A navigation web app that tells you **exactly which lane to be in** (built for c
 - Lane diagram before every junction, with the correct lanes in green
 - Tap the lane you're in → "Move over 2 lanes to the RIGHT" (on screen and spoken)
 - Remembers which side you exited on, so it can guess your lane at the next junction
+- Satellite map (Esri imagery) with a tilted 3D, heading-up driving view; night and day map styles too
 - Speed cameras from OpenStreetMap, speed limit sign, speeding warning
 - Report police / cameras / accidents / hazards / traffic / closed lanes (Waze-style)
 - Voice guidance, automatic rerouting, and a simulated demo drive

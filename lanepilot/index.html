@@ -2,187 +2,349 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0f17">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05080f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="LanePilot">
 <title>LanePilot</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-:root{--bg:#0b0f17;--card:#151b27;--card2:#1d2535;--txt:#eef2f8;--mut:#8b97ad;--acc:#2f8cff;--ok:#27d07a;--warn:#ffb020;--bad:#ff4d4f;
-  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
-#map{position:fixed;inset:0;background:#0d121b}
-.leaflet-control-attribution{background:rgba(0,0,0,.5)!important;color:#aaa!important;font-size:9px}
-.leaflet-control-attribution a{color:#ccc!important}
-button{font:inherit;color:inherit;border:0;cursor:pointer}
+:root{
+  --bg:#05080f;--glass:rgba(14,19,30,.78);--glass2:rgba(28,36,52,.85);--line:rgba(255,255,255,.08);
+  --txt:#f3f6fb;--mut:#93a0b8;--acc:#3b82f6;--acc2:#2563eb;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);
+  --shadow:0 10px 40px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.3 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+input{-webkit-user-select:text;user-select:text}
+#map{position:fixed;inset:0}
+.maplibregl-ctrl-attrib{background:rgba(0,0,0,.45)!important;color:#bbb!important;font-size:9px!important}
+.maplibregl-ctrl-attrib a{color:#ddd!important}
+.maplibregl-ctrl-bottom-right{bottom:auto!important;top:calc(var(--st) + 2px)}
+.maplibregl-popup-content{background:#141b29;color:var(--txt);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);font:13px Inter,sans-serif}
+.maplibregl-popup-tip{border-top-color:#141b29!important;border-bottom-color:#141b29!important}
+.maplibregl-popup-close-button{color:#fff;font-size:18px;padding:2px 8px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 .hide{display:none!important}
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);box-shadow:var(--shadow)}
+svg{display:block}
 
-/* search */
-#search{position:fixed;left:10px;right:10px;top:calc(var(--st) + 10px);z-index:1000}
-#q{width:100%;padding:14px 16px;border-radius:14px;border:1px solid #2a3446;background:var(--card);color:var(--txt);font-size:16px;outline:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-#results{margin-top:6px;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-#results div{padding:12px 16px;border-bottom:1px solid #222b3b;cursor:pointer}
-#results div small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#demo{margin-top:8px;padding:10px 14px;border-radius:12px;background:var(--card2);font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+/* ---------- idle / search ---------- */
+#search{position:fixed;left:12px;right:12px;top:calc(var(--st) + 12px);z-index:20;max-width:560px;margin:0 auto}
+#qWrap{display:flex;align-items:center;gap:10px;border-radius:18px;padding:0 8px 0 16px;height:56px}
+#qWrap svg{flex:none;opacity:.7}
+#q{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--txt);font:600 17px Inter,sans-serif;outline:none}
+#q::placeholder{color:#a9b4c8;font-weight:500}
+#qClear{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+#results{margin-top:8px;border-radius:18px;overflow:hidden;max-height:60vh;overflow-y:auto}
+.res{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.res:last-child{border-bottom:0}
+.res .ri{width:36px;height:36px;border-radius:12px;background:var(--glass2);display:flex;align-items:center;justify-content:center;flex:none}
+.res b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.res .t{min-width:0;flex:1}
+.sec{padding:10px 14px 4px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+#demoCard{margin-top:10px;border-radius:18px;padding:14px 16px;display:flex;gap:14px;align-items:center;width:100%;text-align:left}
+#demoCard .play{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 18px rgba(99,102,241,.5)}
+#demoCard b{display:block;font-size:15px}#demoCard small{color:var(--mut);font-size:12.5px}
 
-/* nav banner */
-#banner{position:fixed;left:8px;right:8px;top:calc(var(--st) + 8px);z-index:1000;border-radius:18px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.55)}
-#mainInstr{display:flex;gap:12px;align-items:center;background:#1565d8;padding:12px 14px}
-#mIcon{width:64px;height:64px;flex:none}
-#mDist{font-size:30px;font-weight:800;letter-spacing:-.5px}
-#mText{font-size:17px;font-weight:600;line-height:1.2}
-#mSub{font-size:13px;opacity:.85;margin-top:2px}
-#lanesBox{background:#0f1622;padding:10px 10px 8px}
-#lanes{display:flex;justify-content:center;gap:4px}
-.lane{flex:1;max-width:66px;min-width:34px;height:70px;border-radius:10px;background:#1b2434;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border:2px solid transparent;cursor:pointer}
-.lane.valid{background:#14482d;border-color:var(--ok)}
-.lane.me{box-shadow:0 0 0 3px #fff inset}
-.lane.me::after{content:"YOU";position:absolute;bottom:-1px;font-size:10px;font-weight:800;background:#fff;color:#000;border-radius:5px;padding:0 4px}
-.lane .num{position:absolute;top:2px;left:5px;font-size:10px;color:var(--mut)}
-#laneAdvice{margin-top:8px;text-align:center;font-weight:800;font-size:19px;padding:8px;border-radius:10px}
-#laneAdvice.ok{background:#123d27;color:#7cf5b2}
-#laneAdvice.move{background:#4a2a00;color:#ffcf6b;animation:pulse 1s infinite alternate}
-#laneAdvice.info{background:#1b2434;color:#cfe0ff}
-@keyframes pulse{to{background:#6b3c00}}
-#laneHint{font-size:11px;color:var(--mut);text-align:center;margin-top:4px}
-#thenBox{background:#0d1420;padding:6px 14px;font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center}
+/* ---------- nav banner ---------- */
+#banner{position:fixed;left:10px;right:10px;top:calc(var(--st) + 10px);z-index:20;border-radius:24px;overflow:hidden;max-width:560px;margin:0 auto;box-shadow:var(--shadow)}
+#mainInstr{display:flex;gap:14px;align-items:center;padding:14px 16px 12px;background:linear-gradient(135deg,#1d4ed8 0%,#2563eb 55%,#3b82f6 100%);position:relative}
+#mainInstr.soon{background:linear-gradient(135deg,#047857,#059669 55%,#10b981)}
+#mIconBox{width:68px;height:68px;border-radius:18px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex:none}
+#mDist{font-size:34px;font-weight:900;letter-spacing:-1px;line-height:1}
+#mDist small{font-size:18px;font-weight:700;opacity:.9;margin-left:2px}
+#mText{font-size:17px;font-weight:700;line-height:1.22;margin-top:4px}
+#mSub{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.18)}
+.chip.exit{background:#fde047;color:#111}
+.chip.sign{background:#0f7a3a;border:1.5px solid #fff}
+#approach{position:absolute;left:0;bottom:0;height:4px;background:rgba(255,255,255,.85);width:0;transition:width .3s linear}
 
-/* bottom */
-#bottom{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);border-radius:20px 20px 0 0;padding:12px 14px calc(var(--sb) + 12px);box-shadow:0 -8px 28px rgba(0,0,0,.5)}
-.row{display:flex;gap:8px;align-items:center}
-.big{font-size:22px;font-weight:800}
-.mut{color:var(--mut);font-size:13px}
-.btn{padding:12px 14px;border-radius:12px;background:var(--card2);font-weight:700}
-.btn.pri{background:var(--acc)}
-.btn.red{background:#4a1518;color:#ff8f8f}
-.grow{flex:1}
+#lanesBox{background:linear-gradient(#0b111c,#0e1522);padding:12px 12px 12px}
+#laneRoad{perspective:340px;perspective-origin:50% 0;display:flex;justify-content:center}
+#strip{display:flex;height:96px;transform:rotateX(24deg);transform-origin:50% 100%;border-left:4px solid #f5f5f5;border-right:4px solid #f5f5f5;border-radius:6px 6px 0 0;
+  background:linear-gradient(180deg,#3b414c,#262b33);box-shadow:inset 0 10px 20px rgba(0,0,0,.35);max-width:100%}
+.ln{width:64px;position:relative;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;cursor:pointer;transition:background .3s}
+.ln+.ln{background-image:linear-gradient(#fff 55%,transparent 55%);background-size:3px 18px;background-repeat:repeat-y;background-position:left top}
+.ln.valid{background-color:rgba(34,197,94,.30);box-shadow:inset 0 0 18px rgba(34,197,94,.55)}
+.ln .arr{position:relative;width:40px;height:40px}
+.ln .arr svg{position:absolute;inset:0}
+.ln .no{position:absolute;bottom:4px;right:6px;font-size:10px;font-weight:800;color:rgba(255,255,255,.45)}
+.ln .car{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+#laneAdvice{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:19px;padding:11px 12px;border-radius:14px;letter-spacing:-.2px}
+#laneAdvice.ok{background:rgba(34,197,94,.16);color:#86efac;border:1px solid rgba(34,197,94,.35)}
+#laneAdvice.move{background:linear-gradient(90deg,#b45309,#d97706);color:#fff;animation:pulse .9s ease-in-out infinite alternate;box-shadow:0 0 24px rgba(245,158,11,.45)}
+#laneAdvice.info{background:rgba(59,130,246,.14);color:#bfdbfe;border:1px solid rgba(59,130,246,.3)}
+@keyframes pulse{to{filter:brightness(1.25);transform:scale(1.015)}}
+#laneHint{font-size:11.5px;color:var(--mut);text-align:center;margin-top:7px}
+#thenBox{background:#0a0f19;padding:9px 16px;font-size:13.5px;color:#cbd5e1;display:flex;gap:10px;align-items:center;border-top:1px solid var(--line)}
+#thenBox b{color:#fff}
 
-#speedo{position:fixed;left:10px;z-index:1000;display:flex;gap:8px;align-items:flex-end}
-#spd{width:74px;height:74px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.5);border:3px solid #2a3446}
-#spd b{font-size:26px;line-height:1}#spd span{font-size:10px;color:var(--mut)}
-#spd.over{border-color:var(--bad);background:#3a0d10}
-#limit{width:54px;height:54px;border-radius:50%;background:#fff;border:6px solid #e11;color:#000;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center}
+/* ---------- floating ---------- */
+#speedo{position:fixed;left:12px;z-index:15;display:flex;gap:8px;align-items:center}
+#gauge{width:84px;height:84px;border-radius:50%;position:relative}
+#gauge svg{position:absolute;inset:0}
+#gauge .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#gauge b{font-size:28px;font-weight:900;line-height:1;letter-spacing:-1px}#gauge span{font-size:10px;color:var(--mut);font-weight:600}
+#gauge.over b{color:#fca5a5}
+#limit{width:56px;height:56px;border-radius:50%;background:#fff;border:6px solid #dc2626;color:#111;font-weight:900;font-size:21px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);letter-spacing:-1px}
+#fabs{position:fixed;right:12px;z-index:15;display:flex;flex-direction:column;gap:10px}
+.fab{width:52px;height:52px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:#e5ecf6}
+.fab:active{transform:scale(.94)}
+.fab.report{background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;border:0;box-shadow:0 8px 22px rgba(249,115,22,.5)}
+#compass svg{transition:transform .3s}
 
-#fabs{position:fixed;right:10px;z-index:1000;display:flex;flex-direction:column;gap:10px}
-.fab{width:54px;height:54px;border-radius:50%;background:var(--card);font-size:22px;box-shadow:0 4px 16px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
-.fab.report{background:#ff9f1a;color:#000}
+#alert{position:fixed;left:50%;transform:translateX(-50%);z-index:25;border-radius:20px;padding:10px 16px 10px 10px;display:flex;gap:12px;align-items:center;min-width:250px;max-width:92vw;
+  background:rgba(40,8,12,.88);border:1.5px solid rgba(239,68,68,.7);box-shadow:0 10px 40px rgba(239,68,68,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#alert .ai{width:50px;height:50px;border-radius:15px;background:#ef4444;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+#alert.blue{background:rgba(8,20,44,.9);border-color:rgba(59,130,246,.7);box-shadow:0 10px 40px rgba(59,130,246,.35)}
+#alert.blue .ai{background:#2563eb}
+#alert.amber{background:rgba(44,28,6,.9);border-color:rgba(245,158,11,.7)}
+#alert.amber .ai{background:#d97706}
+#alert .ad{font-size:24px;font-weight:900;letter-spacing:-.5px}
+#alert .at{font-size:13px;color:#e2e8f0;font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 150px);z-index:40;padding:11px 18px;border-radius:14px;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
 
-#alert{position:fixed;left:50%;transform:translateX(-50%);z-index:1100;background:#2b0f12;border:2px solid var(--bad);border-radius:16px;padding:10px 16px;display:flex;gap:10px;align-items:center;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.6);max-width:92vw}
-#alert .ico{font-size:28px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 140px);z-index:1200;background:#000c;padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;text-align:center}
+/* ---------- bottom sheets ---------- */
+#bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:26px 26px 0 0;padding:10px 16px calc(var(--sb) + 14px);max-width:600px;margin:0 auto;border-bottom:0}
+.grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 10px}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1;min-width:0}
+.eta{font-size:28px;font-weight:900;letter-spacing:-.8px}
+.mut{color:var(--mut);font-size:13.5px;font-weight:500}
+.btn{height:52px;padding:0 18px;border-radius:16px;background:var(--glass2);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(135deg,#2563eb,#3b82f6);border:0;box-shadow:0 8px 22px rgba(37,99,235,.5);font-size:17px}
+.btn.red{background:rgba(239,68,68,.16);color:#fca5a5;border-color:rgba(239,68,68,.3)}
+.btn.sq{width:52px;padding:0}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.pill{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:11px;background:var(--glass2);font-size:13px;font-weight:600;border:1px solid var(--line)}
+.prog{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#3b82f6);width:0;transition:width .5s}
+.dname{font-size:20px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-#sheet{position:fixed;inset:0;z-index:1300;background:#0008;display:flex;align-items:flex-end}
-#sheetIn{width:100%;background:var(--card);border-radius:20px 20px 0 0;padding:16px 14px calc(var(--sb) + 16px)}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-.rep{background:var(--card2);border-radius:14px;padding:14px 4px;text-align:center;font-weight:700;font-size:13px}
-.rep i{font-style:normal;display:block;font-size:30px;margin-bottom:4px}
-label.set{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid #222b3b}
-label.set small{display:block;color:var(--mut);font-size:12px}
+#sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+#sheetIn{width:100%;max-width:600px;border-radius:26px 26px 0 0;padding:10px 16px calc(var(--sb) + 18px);animation:up .25s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(40%)}}
+.h2{font-size:22px;font-weight:800;letter-spacing:-.4px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.rep{border-radius:18px;padding:14px 4px 12px;text-align:center;font-weight:700;font-size:13px;background:var(--glass2);border:1px solid var(--line)}
+.rep i{font-style:normal;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:26px}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.sty{border-radius:16px;overflow:hidden;border:2px solid transparent;background:var(--glass2);text-align:center;font-weight:700;font-size:13px;padding-bottom:8px}
+.sty.on{border-color:var(--acc)}
+.sty div{height:74px;margin-bottom:8px;background-size:cover;background-position:center}
+label.set{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 2px;border-bottom:1px solid var(--line);font-weight:600}
+label.set small{display:block;color:var(--mut);font-size:12px;font-weight:500;margin-top:3px}
+.sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:#334155;position:relative;flex:none;transition:.2s;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw:checked{background:var(--ok)}.sw:checked::after{left:23px}
 
-.pin{font-size:22px;line-height:1;filter:drop-shadow(0 2px 3px #000)}
-.me-dot{width:26px;height:26px}
+/* markers */
+.mk{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.mk.cam{background:#dc2626}.mk.police{background:#2563eb}.mk.accident{background:#7c3aed}.mk.hazard{background:#d97706}.mk.traffic{background:#b91c1c}.mk.closure{background:#475569}
+.mk.off{opacity:.55;transform:scale(.8)}
+.destpin{width:40px;height:52px}
+#puck{width:56px;height:56px;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="map"></div>
 
-<!-- search (idle) -->
+<!-- idle: search -->
 <div id="search">
-  <input id="q" placeholder="Where to?" autocomplete="off" enterkeyhint="search">
-  <div id="results" class="hide"></div>
-  <button id="demo">▶ Try the demo: Dubai Marina → Dubai Mall (simulated drive)</button>
+  <div id="qWrap" class="glass">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" placeholder="Where to?" autocomplete="off" enterkeyhint="search" spellcheck="false">
+    <button id="qClear" class="hide" aria-label="Clear">✕</button>
+  </div>
+  <div id="results" class="glass hide"></div>
+  <button id="demoCard" class="glass">
+    <span class="play"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></span>
+    <span><b>Try the demo drive</b><small>Dubai Marina → Dubai Mall · simulated, with lane guidance</small></span>
+  </button>
 </div>
 
 <!-- nav banner -->
 <div id="banner" class="hide">
   <div id="mainInstr">
-    <svg id="mIcon" viewBox="0 0 40 40"></svg>
+    <div id="mIconBox"><svg id="mIcon" viewBox="0 0 40 40" width="54" height="54"></svg></div>
     <div class="grow">
       <div id="mDist">—</div>
       <div id="mText"></div>
       <div id="mSub"></div>
     </div>
+    <div id="approach"></div>
   </div>
   <div id="lanesBox" class="hide">
-    <div id="lanes"></div>
+    <div id="laneRoad"><div id="strip"></div></div>
     <div id="laneAdvice" class="info"></div>
     <div id="laneHint">Tap the lane you're in</div>
   </div>
   <div id="thenBox" class="hide"></div>
 </div>
 
-<div id="alert" class="hide"><span class="ico"></span><span class="txt"></span></div>
-<div id="toast" class="hide"></div>
+<div id="alert" class="hide"><div class="ai"></div><div><div class="ad"></div><div class="at"></div></div></div>
+<div id="toast" class="glass hide"></div>
 
-<div id="speedo"><div id="spd"><b>0</b><span>km/h</span></div><div id="limit" class="hide"></div></div>
-<div id="fabs">
-  <button class="fab hide" id="recenter" title="Re-center">◎</button>
-  <button class="fab" id="muteBtn" title="Voice">🔊</button>
-  <button class="fab" id="setBtn" title="Settings">⚙︎</button>
-  <button class="fab report" id="repBtn" title="Report">＋</button>
+<div id="speedo">
+  <div id="gauge" class="glass">
+    <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="6" stroke-dasharray="160.2 213.6" transform="rotate(135 42 42)" stroke-linecap="round"/>
+      <circle id="gArc" cx="42" cy="42" r="34" fill="none" stroke="#3b82f6" stroke-width="6" stroke-dasharray="0 213.6" transform="rotate(135 42 42)" stroke-linecap="round"/></svg>
+    <div class="v"><b>0</b><span>km/h</span></div>
+  </div>
+  <div id="limit" class="hide"></div>
 </div>
 
-<!-- bottom card -->
-<div id="bottom" class="hide"></div>
+<div id="fabs">
+  <button class="fab glass" id="compass" title="North / heading up"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 2l4.5 11h-9z" fill="#ef4444"/><path d="M13 24l-4.5-11h9z" fill="#e2e8f0"/></svg></button>
+  <button class="fab glass hide" id="recenter" title="Re-center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#60a5fa"><path d="M12 2L4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg></button>
+  <button class="fab glass" id="locate" title="My location"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button class="fab glass" id="styleBtn" title="Map style"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+  <button class="fab glass" id="muteBtn" title="Voice"></button>
+  <button class="fab glass" id="setBtn" title="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button class="fab report" id="repBtn" title="Report"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
 
-<!-- modal sheet -->
-<div id="sheet" class="hide"><div id="sheetIn"></div></div>
+<div id="bottom" class="glass hide"></div>
+<div id="sheet" class="hide"><div id="sheetIn" class="glass"></div></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 "use strict";
 /* ============================================================
-   LanePilot — lane-first navigation
-   Data: OpenStreetMap via OSRM (routing + lanes), Overpass (speed
-   cameras), Nominatim (search). Reports are stored on this device.
+   LanePilot: lane-first navigation
+   OpenStreetMap data via OSRM (routes + lanes), Overpass (speed
+   cameras), Nominatim (search). Imagery: Esri World Imagery.
+   Reports are stored on this device.
    ============================================================ */
 const CFG = {
   osrm: 'https://router.project-osrm.org/route/v1/driving/',
   overpass: 'https://overpass-api.de/api/interpreter',
   nominatim: 'https://nominatim.openstreetmap.org/search',
-  laneWidth: 3.5,
-  offRouteM: 45,
-  camWarnM: 600,
-  reportWarnM: 800,
-  reportTTL: { police: 2*3600e3, accident: 3*3600e3, hazard: 4*3600e3, traffic: 1*3600e3, camera: 30*24*3600e3 }
+  laneWidth: 3.5, offRouteM: 45, camWarnM: 600, reportWarnM: 800,
+  reportTTL: { police: 2*3600e3, accident: 3*3600e3, hazard: 4*3600e3, traffic: 3600e3, closure: 6*3600e3, camera: 30*24*3600e3 }
 };
 const $ = s => document.querySelector(s);
 const store = {
-  get(k, d){ try { return JSON.parse(localStorage.getItem('lp_'+k)) ?? d } catch { return d } },
-  set(k, v){ localStorage.setItem('lp_'+k, JSON.stringify(v)) }
+  get(k, d) { try { return JSON.parse(localStorage.getItem('lp_' + k)) ?? d } catch { return d } },
+  set(k, v) { localStorage.setItem('lp_' + k, JSON.stringify(v)) }
 };
 const S = {
   pos: null, speed: 0, heading: 0, acc: 99,
-  route: null, follow: true, nav: false, sim: null,
+  route: null, follow: true, nav: false, sim: null, northUp: false,
   userLane: null, laneSrc: null, laneSideHint: null,
-  voice: store.get('voice', true),
-  gpsLane: store.get('gpsLane', false),
-  cams: [], camsShown: new Set(), reports: store.get('reports', []),
-  offCount: 0, lastReroute: 0, spoken: {}, alerted: new Set(),
+  voice: store.get('voice', true), gpsLane: store.get('gpsLane', false), view3d: store.get('view3d', true),
+  style: store.get('style', 'hybrid'),
+  cams: [], reports: store.get('reports', []), recent: store.get('recent', []),
+  offCount: 0, lastReroute: 0, spoken: {}, alerted: new Set(), active: null,
   dest: null, laneSmooth: []
 };
+const ll = p => [p[1], p[0]];             // [lat,lon] → [lng,lat]
 
 /* ---------------- map ---------------- */
-const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([25.2048, 55.2708], 12);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-  maxZoom: 20, subdomains: 'abcd',
-  attribution: '© OpenStreetMap contributors © CARTO · Routing OSRM'
-}).addTo(map);
-const layers = { route: L.layerGroup().addTo(map), cams: L.layerGroup().addTo(map), reports: L.layerGroup().addTo(map), dest: L.layerGroup().addTo(map) };
-const meIcon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15],
-  html: '<svg class="me-dot" id="meSvg" viewBox="0 0 30 30" width="30" height="30"><circle cx="15" cy="15" r="13" fill="#2f8cff" stroke="#fff" stroke-width="3"/><path d="M15 6 L21 21 L15 18 L9 21Z" fill="#fff"/></svg>' });
-let meMarker = null;
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const raster = (tiles, attribution, maxzoom = 19) => ({ type: 'raster', tiles, tileSize: 256, maxzoom, attribution });
+const map = new maplibregl.Map({
+  container: 'map',
+  center: [55.2708, 25.2048], zoom: 11.3, maxPitch: 70,
+  attributionControl: { compact: true },
+  style: {
+    version: 8,
+    sources: {
+      sat: raster([ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], 'Imagery © Esri, Maxar, Earthstar Geographics'),
+      roads: raster([ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'], '© Esri'),
+      places: raster([ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], '© Esri'),
+      dark: raster(['a', 'b', 'c', 'd'].map(s => `https://${s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png`), '© OpenStreetMap contributors © CARTO', 20),
+      light: raster(['a', 'b', 'c', 'd'].map(s => `https://${s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png`), '© OpenStreetMap contributors © CARTO', 20)
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#0a0f18' } },
+      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': .1, 'raster-contrast': .08 } },
+      { id: 'roads', type: 'raster', source: 'roads', paint: { 'raster-opacity': .85 } },
+      { id: 'places', type: 'raster', source: 'places' },
+      { id: 'dark', type: 'raster', source: 'dark', layout: { visibility: 'none' } },
+      { id: 'light', type: 'raster', source: 'light', layout: { visibility: 'none' } }
+    ],
+    sky: { 'sky-color': '#0d2347', 'horizon-color': '#4a6fa5', 'fog-color': '#a9c1e0', 'sky-horizon-blend': .5, 'horizon-fog-blend': .6, 'fog-ground-blend': .85, 'atmosphere-blend': .8 }
+  }
+});
+const STYLES = {
+  hybrid: { n: 'Satellite', show: ['sat', 'roads', 'places'], thumb: ESRI + 'World_Imagery/MapServer/tile/13/3510/5296' },
+  sat: { n: 'Satellite (no labels)', show: ['sat'], thumb: ESRI + 'World_Imagery/MapServer/tile/14/7020/10593' },
+  dark: { n: 'Night', show: ['dark'], thumb: 'https://a.basemaps.cartocdn.com/dark_all/13/5296/3510.png' },
+  light: { n: 'Day map', show: ['light'], thumb: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/13/5296/3510.png' }
+};
+function applyStyle(k) {
+  if (!STYLES[k]) k = 'hybrid';
+  S.style = k; store.set('style', k);
+  for (const id of ['sat', 'roads', 'places', 'dark', 'light']) map.setLayoutProperty(id, 'visibility', STYLES[k].show.includes(id) ? 'visible' : 'none');
+}
+const EMPTY = { type: 'FeatureCollection', features: [] };
+const zoomW = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 10, a, 18, b];
+map.on('load', () => {
+  applyStyle(S.style);
+  for (const id of ['done', 'rem', 'junc', 'arrowLine', 'arrowHead']) map.addSource(id, { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#94a3b8', 'line-width': zoomW(4, 16), 'line-opacity': .55 } });
+  map.addLayer({ id: 'remGlow', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#60a5fa', 'line-width': zoomW(10, 34), 'line-opacity': .25, 'line-blur': 6 } });
+  map.addLayer({ id: 'remCase', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b2e6b', 'line-width': zoomW(6, 20) } });
+  map.addLayer({ id: 'rem', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#3b82f6', 'line-width': zoomW(4, 14) } });
+  map.addLayer({ id: 'junc', type: 'circle', source: 'junc', paint: { 'circle-radius': zoomW(3, 9), 'circle-color': '#22c55e', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'arrowCase', type: 'line', source: 'arrowLine', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#0b2e6b', 'line-width': zoomW(5, 17) } });
+  map.addLayer({ id: 'arrowHeadCase', type: 'line', source: 'arrowHead', paint: { 'line-color': '#0b2e6b', 'line-width': 3 } });
+  map.addLayer({ id: 'arrowHead', type: 'fill', source: 'arrowHead', paint: { 'fill-color': '#ffffff' } });
+  map.addLayer({ id: 'arrowLine', type: 'line', source: 'arrowLine', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': zoomW(3, 11) } });
+  map.on('click', 'junc', e => new maplibregl.Popup({ offset: 8 }).setLngLat(e.lngLat).setHTML(`<b>Lane guidance</b><br>${esc(e.features[0].properties.t)}`).addTo(map));
+  S.mapReady = true;
+});
+const setData = (id, d) => { const s = map.getSource(id); if (s) s.setData(d); };
+const line = c => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c.map(ll) } });
+
+// interactions
 map.on('dragstart', () => { if (S.nav) { S.follow = false; $('#recenter').classList.remove('hide'); } });
-$('#recenter').onclick = () => { S.follow = true; $('#recenter').classList.add('hide'); if (S.pos) map.setView(S.pos, Math.max(map.getZoom(), 16)); };
-map.on('contextmenu', e => { if (!S.nav) chooseDest({ lat: e.latlng.lat, lon: e.latlng.lng, name: 'Dropped pin', sub: e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5) }); });
+map.on('rotate', () => { $('#compass svg').style.transform = `rotate(${-map.getBearing()}deg)`; });
+map.on('contextmenu', e => { if (!S.nav) dropPin(e.lngLat); });
+(() => { // long-press to drop a pin (touch)
+  let t, start;
+  const c = map.getCanvasContainer();
+  c.addEventListener('touchstart', e => { if (e.touches.length !== 1) return clearTimeout(t); start = [e.touches[0].clientX, e.touches[0].clientY];
+    t = setTimeout(() => { if (!S.nav) { const r = c.getBoundingClientRect(); dropPin(map.unproject([start[0] - r.left, start[1] - r.top])); } }, 650); }, { passive: true });
+  c.addEventListener('touchmove', e => { if (start && Math.hypot(e.touches[0].clientX - start[0], e.touches[0].clientY - start[1]) > 10) clearTimeout(t); }, { passive: true });
+  c.addEventListener('touchend', () => clearTimeout(t));
+})();
+function dropPin(lngLat) {
+  if (navigator.vibrate) navigator.vibrate(30);
+  chooseDest({ lat: lngLat.lat, lon: lngLat.lng, name: 'Dropped pin', sub: lngLat.lat.toFixed(5) + ', ' + lngLat.lng.toFixed(5) });
+}
+$('#recenter').onclick = () => { S.follow = true; $('#recenter').classList.add('hide'); if (S.pos) navCam(S.pos, true); };
+$('#compass').onclick = () => {
+  if (S.nav) { S.northUp = !S.northUp; toast(S.northUp ? 'North up' : 'Heading up'); S.follow = true; $('#recenter').classList.add('hide'); if (S.pos) navCam(S.pos, true); }
+  else map.easeTo({ bearing: 0, pitch: 0, duration: 600 });
+};
+$('#locate').onclick = () => { if (S.pos) map.flyTo({ center: ll(S.pos), zoom: 16, duration: 1200 }); else toast('Waiting for GPS…'); };
+
+/* ---------------- markers ---------------- */
+function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+const PUCK = `<svg id="puck" viewBox="0 0 56 56"><defs><radialGradient id="pg"><stop offset="0" stop-color="#3b82f6" stop-opacity=".45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>
+  <circle cx="28" cy="28" r="27" fill="url(#pg)"/><circle cx="28" cy="28" r="15" fill="#fff"/><circle cx="28" cy="28" r="12" fill="#2563eb"/>
+  <path d="M28 17l7 16-7-3.6-7 3.6z" fill="#fff"/></svg>`;
+let meMarker = null, destMarker = null, camMarkers = [], repMarkers = [];
+function setMe(p) {
+  if (!meMarker) meMarker = new maplibregl.Marker({ element: el(PUCK), rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(ll(p)).addTo(map);
+  meMarker.setLngLat(ll(p)).setRotation(S.heading);
+}
+function badge(cls, icon, off) { return el(`<div class="mk ${cls}${off ? ' off' : ''}">${icon}</div>`); }
 
 /* ---------------- geometry helpers ---------------- */
 const R = 6371000, rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
-function hav(a, b) { // a,b = [lat,lon]
+function hav(a, b) {
   const dLa = rad(b[0] - a[0]), dLo = rad(b[1] - a[1]);
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLo / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
@@ -193,112 +355,115 @@ function bearing(a, b) {
   return (deg(Math.atan2(y, x)) + 360) % 360;
 }
 function xy(p, lat0) { return [rad(p[1]) * R * Math.cos(rad(lat0)), rad(p[0]) * R]; }
-// project point p onto segment a-b; returns {t, d, side(+ = left of travel)}
 function projSeg(p, a, b) {
   const P = xy(p, a[0]), A = xy(a, a[0]), B = xy(b, a[0]);
   const vx = B[0] - A[0], vy = B[1] - A[1], wx = P[0] - A[0], wy = P[1] - A[1];
   const L2 = vx * vx + vy * vy || 1e-9;
   let t = (vx * wx + vy * wy) / L2; t = Math.max(0, Math.min(1, t));
-  const cx = A[0] + t * vx, cy = A[1] + t * vy;
-  const d = Math.hypot(P[0] - cx, P[1] - cy);
-  const cross = vx * wy - vy * wx; // >0 → point left of a→b
-  return { t, d, left: cross > 0 ? d : -d };
+  const d = Math.hypot(P[0] - (A[0] + t * vx), P[1] - (A[1] + t * vy));
+  return { t, d, left: (vx * wy - vy * wx) > 0 ? d : -d };
 }
+function pointAt(along) { // point on route at distance
+  const r = S.route, c = r.c, cum = r.cum;
+  along = Math.max(0, Math.min(r.total, along));
+  let lo = 0, hi = c.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= along) lo = m; else hi = m; }
+  const seg = cum[hi] - cum[lo] || 1, t = (along - cum[lo]) / seg;
+  return { p: [c[lo][0] + (c[hi][0] - c[lo][0]) * t, c[lo][1] + (c[hi][1] - c[lo][1]) * t], i: lo };
+}
+function slice(a, b, stepM = 0) { // route polyline between two distances
+  const r = S.route, out = [pointAt(a).p];
+  for (let i = 0; i < r.c.length; i++) if (r.cum[i] > a && r.cum[i] < b) out.push(r.c[i]);
+  out.push(pointAt(b).p);
+  return out;
+}
+function offsetM(p, brg, m) { return [p[0] + m * Math.cos(rad(brg)) / 110540, p[1] + m * Math.sin(rad(brg)) / (111320 * Math.cos(rad(p[0])))]; }
 function fmtDist(m) {
-  if (m < 1000) return (m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50) + ' m';
-  return (m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)) + ' km';
+  if (m < 1000) return [m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50, 'm'];
+  return [m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000), 'km'];
 }
+const fd = m => fmtDist(m).join(' ');
 function spokenDist(m) {
   if (m < 1000) return (m < 100 ? Math.round(m / 10) * 10 : Math.round(m / 50) * 50) + ' metres';
-  const k = Math.round(m / 100) / 10; return (k === 1 ? '1 kilometre' : k + ' kilometres');
+  const k = Math.round(m / 100) / 10; return k === 1 ? '1 kilometre' : k + ' kilometres';
 }
-function fmtTime(s) { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
-function clock(s) { const d = new Date(Date.now() + s * 1000); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function fmtTime(s) { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+function clock(s) { return new Date(Date.now() + s * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function bounds(pts) {
+  let a = [180, 90, -180, -90];
+  for (const p of pts) { a[0] = Math.min(a[0], p[1]); a[1] = Math.min(a[1], p[0]); a[2] = Math.max(a[2], p[1]); a[3] = Math.max(a[3], p[0]); }
+  return a;
+}
 
-/* ---------------- arrows (lane + maneuver icons) ---------------- */
+/* ---------------- arrows ---------------- */
 const ANG = { 'straight': 0, 'none': 0, 'slight left': -40, 'slight right': 40, 'left': -90, 'right': 90, 'sharp left': -135, 'sharp right': 135 };
-function arrowPath(ind, color, w = 3.2) {
-  if (ind === 'uturn') {
-    return `<path d="M25 36 V16 a7 7 0 0 0 -14 0 V24" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>
-            <path d="M5 22 L11 30 L17 22Z" fill="${color}"/>`;
-  }
-  const a = rad(ANG[ind] ?? 0), L = 12;
-  const sx = 20, sy = 21;
+function arrowPath(ind, color, w = 3.4) {
+  if (ind === 'uturn') return `<path d="M25 37 V16 a7 7 0 0 0 -14 0 V23" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/><path d="M5 21 L11 30 L17 21Z" fill="${color}"/>`;
+  const a = rad(ANG[ind] ?? 0), L = 11, sx = 20, sy = 21;
   const ex = sx + L * Math.sin(a), ey = sy - L * Math.cos(a);
   const dx = Math.sin(a), dy = -Math.cos(a), px = Math.cos(a), py = Math.sin(a);
-  const tip = [ex + dx * 6, ey + dy * 6], b1 = [ex + px * 5.5, ey + py * 5.5], b2 = [ex - px * 5.5, ey - py * 5.5];
-  return `<path d="M20 37 L${sx} ${sy} L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M${tip[0].toFixed(1)} ${tip[1].toFixed(1)} L${b1[0].toFixed(1)} ${b1[1].toFixed(1)} L${b2[0].toFixed(1)} ${b2[1].toFixed(1)}Z" fill="${color}"/>`;
+  const f = n => n.toFixed(1);
+  return `<path d="M20 37 L${sx} ${sy} L${f(ex)} ${f(ey)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M${f(ex + dx * 7)} ${f(ey + dy * 7)} L${f(ex + px * 6)} ${f(ey + py * 6)} L${f(ex - px * 6)} ${f(ey - py * 6)}Z" fill="${color}" stroke="${color}" stroke-width="1" stroke-linejoin="round"/>`;
 }
-function maneuverIcon(step) {
+function maneuverIcon(step, c = '#fff') {
   const m = step.maneuver, t = m.type, mod = m.modifier || 'straight';
-  if (t === 'arrive') return `<circle cx="20" cy="17" r="9" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M20 26 L20 37" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="17" r="3" fill="#fff"/>`;
-  if (t === 'roundabout' || t === 'rotary' || t === 'roundabout turn' || t === 'exit roundabout' || t === 'exit rotary')
-    return `<circle cx="20" cy="17" r="8" fill="none" stroke="#fff" stroke-width="3.2"/><path d="M20 37 V25" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
-      <text x="20" y="21.5" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${m.exit || ''}</text>`;
-  return arrowPath(mod === 'uturn' ? 'uturn' : mod, '#fff', 4);
+  if (t === 'arrive') return `<path d="M12 37 V6" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/><path d="M12 7 h18 l-4 6 l4 6 h-18z" fill="${c}"/>`;
+  if (/roundabout|rotary/.test(t))
+    return `<circle cx="20" cy="16" r="8.5" fill="none" stroke="${c}" stroke-width="3.4"/><path d="M20 38 V25" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/>
+      <text x="20" y="20.5" text-anchor="middle" font-size="11" font-weight="900" font-family="Inter,sans-serif" fill="${c}">${m.exit || ''}</text>`;
+  return arrowPath(mod === 'uturn' ? 'uturn' : mod, c, 4.2);
 }
+const CAR = `<svg class="car" width="24" height="38" viewBox="0 0 24 38"><rect x="2" y="1" width="20" height="36" rx="7" fill="#3b82f6" stroke="#fff" stroke-width="1.6"/>
+  <path d="M5 11 q7 -4 14 0 v5 h-14z" fill="#0f172a" opacity=".85"/><path d="M5 29 h14 v3 q-7 3 -14 0z" fill="#0f172a" opacity=".7"/></svg>`;
 
 /* ---------------- instruction text ---------------- */
 const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
-function roadName(step) {
-  const n = step.name || '', r = step.ref || '';
-  if (n && r && !n.includes(r)) return `${n} (${r})`;
-  return n || r || '';
-}
-function toward(step) {
-  const d = (step.destinations || '').replace(/^[^:]*:\s*/, '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 2).join(', ');
-  return d;
-}
+function roadName(step) { const n = step.name || '', r = step.ref || ''; return n && r && !n.includes(r) ? `${n} (${r})` : n || r || ''; }
+function toward(step) { return (step.destinations || '').replace(/^[^:]*:\s*/, '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 2).join(', '); }
 function sideOf(mod) { return !mod ? '' : mod.includes('left') ? 'left' : mod.includes('right') ? 'right' : ''; }
+function dirWord(b) { return ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round((b || 0) / 45) % 8]; }
 function instr(step) {
   const m = step.maneuver, t = m.type, mod = m.modifier || '', name = roadName(step), tw = toward(step);
-  const onto = name ? ` onto ${name}` : '';
-  const tow = tw ? ` toward ${tw}` : '';
+  const onto = name ? ` onto ${name}` : '', tow = tw ? ` toward ${tw}` : '';
   const exitN = step.exits ? `exit ${step.exits.split(';')[0]}` : '';
+  const side = sideOf(mod);
   switch (t) {
     case 'depart': return `Head ${dirWord(m.bearing_after)}${name ? ' on ' + name : ''}`;
-    case 'arrive': return `Arrive at your destination${mod && sideOf(mod) ? ' on the ' + sideOf(mod) : ''}`;
-    case 'off ramp': return `Take ${exitN || 'the exit'}${sideOf(mod) ? ' on the ' + sideOf(mod) : ''}${tow || onto}`;
-    case 'on ramp': return `Take the ramp${sideOf(mod) ? ' on the ' + sideOf(mod) : ''}${onto || tow}`;
-    case 'fork': return `Keep ${sideOf(mod) || 'straight'} at the fork${tow || onto}`;
-    case 'merge': return `Merge ${sideOf(mod) || ''}${onto}`.replace('  ', ' ');
-    case 'end of road': return `At the end of the road, turn ${sideOf(mod) || mod}${onto}`;
+    case 'arrive': return `Arrive at your destination${side ? ' on the ' + side : ''}`;
+    case 'off ramp': return `Take ${exitN || 'the exit'}${side ? ' on the ' + side : ''}${tow || onto}`;
+    case 'on ramp': return `Take the ramp${side ? ' on the ' + side : ''}${onto || tow}`;
+    case 'fork': return `Keep ${side || 'straight'} at the fork${tow || onto}`;
+    case 'merge': return `Merge${side ? ' ' + side : ''}${onto}`;
+    case 'end of road': return `At the end of the road, turn ${side || mod}${onto}`;
     case 'roundabout': case 'rotary': case 'roundabout turn':
-      return `At the roundabout, take the ${ORD[m.exit] || (m.exit ? m.exit + 'th' : '')} exit${onto || tow}`;
+      return `At the roundabout, take the ${ORD[m.exit] || (m.exit ? m.exit + 'th' : 'next')} exit${onto || tow}`;
     case 'exit roundabout': case 'exit rotary': return `Exit the roundabout${onto}`;
     case 'new name': return `Continue${onto}`;
     case 'continue': return mod && mod !== 'straight' ? `Keep ${mod.replace('slight ', '')}${onto || tow}` : `Continue straight${onto}`;
-    case 'turn': default:
+    default:
       if (mod === 'uturn') return `Make a U-turn${onto}`;
       if (mod === 'straight') return `Go straight${onto || tow}`;
-      return `${mod.startsWith('slight') ? 'Bear' : 'Turn'} ${mod.replace('slight ', '').replace('sharp ', 'sharp ')}${onto || tow}`;
+      return `${mod.startsWith('slight') ? 'Bear' : 'Turn'} ${mod.replace('slight ', '')}${onto || tow}`;
   }
 }
-function dirWord(b) { return ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round((b || 0) / 45) % 8]; }
+const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
 
-/* ---------------- lane logic (the core) ---------------- */
-// lanes: [{indications:[...], valid:bool, valid_indication}] left → right
+/* ---------------- lane logic ---------------- */
 function laneInfo(step) {
-  if (!step || !step.intersections || !step.intersections.length) return null;
-  const lanes = step.intersections[0].lanes;
+  const lanes = step?.intersections?.[0]?.lanes;
   if (!lanes || lanes.length < 2) return null;
   const valid = lanes.map((l, i) => l.valid ? i : -1).filter(i => i >= 0);
-  if (!valid.length || valid.length === lanes.length) {
-    // all lanes valid → nothing to change, still show it (helps "stay in any lane")
-    return { lanes, valid: valid.length ? valid : lanes.map((_, i) => i), n: lanes.length, all: true };
-  }
+  if (!valid.length || valid.length === lanes.length) return { lanes, valid: lanes.map((_, i) => i), n: lanes.length, all: true };
   return { lanes, valid, n: lanes.length, all: false };
 }
 function laneGroupText(li) {
-  const { valid, n } = li;
-  const k = valid.length;
-  const leftEdge = valid[0] === 0, rightEdge = valid[k - 1] === n - 1;
-  const contiguous = valid[k - 1] - valid[0] === k - 1;
+  const { valid, n } = li, k = valid.length;
   if (li.all) return 'Any lane';
-  if (contiguous && rightEdge) return k === 1 ? 'Use the right lane' : `Use the ${k} right lanes`;
-  if (contiguous && leftEdge) return k === 1 ? 'Use the left lane' : `Use the ${k} left lanes`;
+  const contiguous = valid[k - 1] - valid[0] === k - 1;
+  if (contiguous && valid[k - 1] === n - 1) return k === 1 ? 'Use the right lane' : `Use the ${k} right lanes`;
+  if (contiguous && valid[0] === 0) return k === 1 ? 'Use the left lane' : `Use the ${k} left lanes`;
   if (k === 1) return `Use lane ${valid[0] + 1} of ${n} (from left)`;
   return `Use lanes ${valid.map(v => v + 1).join(', ')} of ${n} (from left)`;
 }
@@ -306,20 +471,20 @@ function laneAdvice(li) {
   if (!li) return null;
   const u = S.userLane;
   if (u == null || u >= li.n) return { cls: 'info', text: laneGroupText(li), say: laneGroupText(li), moves: null };
-  if (li.valid.includes(u)) return { cls: 'ok', text: '✓ You\'re in a correct lane — stay here', say: 'You are in the correct lane.', moves: 0 };
+  if (li.valid.includes(u)) return { cls: 'ok', text: '✓  Correct lane — stay here', say: 'You are in the correct lane.', moves: 0 };
   let best = li.valid[0];
   for (const v of li.valid) if (Math.abs(v - u) < Math.abs(best - u)) best = v;
   const diff = best - u, dir = diff > 0 ? 'right' : 'left', k = Math.abs(diff);
   const word = k === 1 ? 'Move over 1 lane' : `Move over ${k} lanes`;
-  return { cls: 'move', text: `${dir === 'right' ? '➡' : '⬅'} ${word} to the ${dir.toUpperCase()}`, say: `${word} to the ${dir}.`, moves: diff };
+  const ico = dir === 'right' ? '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>'
+    : '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>';
+  return { cls: 'move', html: `${dir === 'left' ? ico : ''}<span>${word} ${dir.toUpperCase()}</span>${dir === 'right' ? ico : ''}`, say: `${word} to the ${dir}.`, moves: diff };
 }
 function remapLaneForNewCount(newN) {
-  // keep the driver on the same side they were on after the last maneuver
   const h = S.laneSideHint;
   if (S.userLane == null || !h) return;
   S.userLane = Math.max(0, Math.min(newN - 1, h.side === 'right' ? newN - 1 - h.k : h.k));
-  S.laneSrc = 'assumed';
-  S.laneSideHint = null;
+  S.laneSrc = 'assumed'; S.laneSideHint = null;
 }
 
 /* ---------------- routing ---------------- */
@@ -336,232 +501,271 @@ function prepRoute(rt) {
   const cum = [0];
   for (let i = 1; i < c.length; i++) cum.push(cum[i - 1] + hav(c[i - 1], c[i]));
   const steps = rt.legs.flatMap(l => l.steps);
-  // locate each maneuver along the polyline (monotonic search)
   let idx = 0;
   for (const s of steps) {
     const ml = [s.maneuver.location[1], s.maneuver.location[0]];
     let best = idx, bd = 1e9;
-    for (let i = idx; i < Math.min(c.length, idx + 4000); i++) {
-      const d = hav(c[i], ml); if (d < bd) { bd = d; best = i; } if (bd < 1) break;
-    }
+    for (let i = idx; i < Math.min(c.length, idx + 4000); i++) { const d = hav(c[i], ml); if (d < bd) { bd = d; best = i; } if (bd < 1) break; }
     idx = best; s._along = cum[best];
   }
-  const ms = rt.legs[0].annotation?.maxspeed || null;
-  return { raw: rt, c, cum, steps, total: cum[cum.length - 1], maxspeed: ms, lastIdx: 0, dur: rt.duration };
+  return { c, cum, steps, total: cum[cum.length - 1], maxspeed: rt.legs[0].annotation?.maxspeed || null, lastIdx: 0, dur: rt.duration };
 }
 async function startRoute(dest, { simulate = false } = {}) {
   S.dest = dest;
-  const from = S.pos || (simulate && dest.from) || [map.getCenter().lat, map.getCenter().lng];
+  const from = dest.from || S.pos || [map.getCenter().lat, map.getCenter().lng];
   toast('Finding the best route…');
-  let rt;
-  try { rt = await fetchRoute(dest.from || from, [dest.lat, dest.lon]); }
+  try { S.route = prepRoute(await fetchRoute(from, [dest.lat, dest.lon])); }
   catch (e) { toast('Routing failed: ' + e.message); return; }
-  S.route = prepRoute(rt);
-  drawRoute();
+  hideToast();
+  drawRoute(0);
   showPreview(dest, simulate);
   loadCameras();
 }
-function drawRoute() {
-  layers.route.clearLayers();
-  const c = S.route.c;
-  L.polyline(c, { color: '#0a3d91', weight: 11, opacity: .9 }).addTo(layers.route);
-  L.polyline(c, { color: '#2f8cff', weight: 7 }).addTo(layers.route);
-  layers.dest.clearLayers();
-  L.marker(c[c.length - 1], { icon: L.divIcon({ className: '', html: '<div class="pin">🏁</div>', iconSize: [24, 24], iconAnchor: [6, 22] }) }).addTo(layers.dest);
-  // lane-guided maneuvers: small markers
-  for (const s of S.route.steps) {
-    const li = laneInfo(s);
-    if (li && !li.all) L.circleMarker([s.maneuver.location[1], s.maneuver.location[0]], { radius: 5, color: '#27d07a', fillColor: '#27d07a', fillOpacity: 1, weight: 1 })
-      .bindTooltip(laneGroupText(li)).addTo(layers.route);
-  }
+function drawRoute(along) {
+  const r = S.route;
+  setData('rem', along ? line(slice(along, r.total)) : line(r.c));
+  setData('done', along > 1 ? line(slice(0, along)) : EMPTY);
+  setData('junc', { type: 'FeatureCollection', features: r.steps.map(s => [s, laneInfo(s)]).filter(([, li]) => li && !li.all)
+    .map(([s, li]) => ({ type: 'Feature', properties: { t: laneGroupText(li) }, geometry: { type: 'Point', coordinates: s.maneuver.location } })) });
+  if (!destMarker) destMarker = new maplibregl.Marker({ element: el(`<svg class="destpin" viewBox="0 0 40 52"><path d="M20 51s17-17.5 17-30A17 17 0 0 0 3 21c0 12.5 17 30 17 30z" fill="#ef4444" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="6.5" fill="#fff"/></svg>`), anchor: 'bottom' });
+  destMarker.setLngLat(ll(r.c[r.c.length - 1])).addTo(map);
+}
+function clearRouteDraw() {
+  for (const id of ['done', 'rem', 'junc', 'arrowLine', 'arrowHead']) setData(id, EMPTY);
+  destMarker?.remove(); camMarkers.forEach(m => m.remove()); camMarkers = [];
+}
+function overview(pad) {
+  const b = bounds(S.route.c);
+  map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad || { top: 110, bottom: 330, left: 50, right: 80 }, pitch: 0, bearing: 0, duration: 1100 });
 }
 function showPreview(dest, simulate) {
   const r = S.route;
   const laneCount = r.steps.filter(s => { const li = laneInfo(s); return li && !li.all; }).length;
   $('#search').classList.add('hide');
   const b = $('#bottom'); b.classList.remove('hide');
-  b.innerHTML = `
-    <div class="mut">${esc(dest.name)}</div>
-    <div class="row" style="margin:4px 0 10px"><span class="big">${fmtTime(r.dur)}</span><span class="mut">· ${fmtDist(r.total)} · arrive ${clock(r.dur)}</span></div>
-    <div class="mut" style="margin-bottom:10px">🛣️ ${laneCount} lane-guided junction${laneCount === 1 ? '' : 's'} · 📷 <span id="camCount">checking cameras…</span></div>
+  b.innerHTML = `<div class="grab"></div>
+    <div class="dname">${esc(dest.name)}</div>
+    <div class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dest.sub || '')}</div>
+    <div class="row" style="margin-top:10px;align-items:baseline"><span class="eta" style="color:#4ade80">${fmtTime(r.dur)}</span><span class="mut">${fd(r.total)} · arrive ${clock(r.dur)}</span></div>
+    <div class="pills">
+      <span class="pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5"><path d="M6 21V3M12 21v-4M12 13V9M12 5V3M18 21V3"/></svg>${laneCount} lane-guided junction${laneCount === 1 ? '' : 's'}</span>
+      <span class="pill">📷 <span id="camCount">checking…</span></span>
+    </div>
     <div class="row">
-      <button class="btn red" id="cancelR">✕</button>
-      <button class="btn" id="simR">▶ Simulate</button>
-      <button class="btn pri grow" id="goR">Start</button>
+      <button class="btn sq red" id="cancelR" aria-label="Cancel">✕</button>
+      <button class="btn" id="simR"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>Demo</button>
+      <button class="btn pri grow" id="goR"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 2L4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg>Start</button>
     </div>`;
   $('#cancelR').onclick = endNav;
   $('#simR').onclick = () => beginNav(true);
   $('#goR').onclick = () => beginNav(false);
-  map.fitBounds(L.latLngBounds(r.c), { padding: [40, 40], paddingBottomRight: [40, 200] });
-  if (simulate) beginNav(true);
+  layoutFloating();
+  overview();
+  if (simulate) setTimeout(() => beginNav(true), 1600);
 }
 
 /* ---------------- speed cameras (OSM) ---------------- */
 async function loadCameras() {
   if (!S.route) return;
-  const b = L.latLngBounds(S.route.c).pad(0.02);
-  const bb = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
+  const b = bounds(S.route.c), p = .01;
+  const bb = `${b[1] - p},${b[0] - p},${b[3] + p},${b[2] + p}`;
   const q = `[out:json][timeout:25];(node["highway"="speed_camera"](${bb});node["enforcement"~"maxspeed|traffic_signals|average_speed"](${bb});relation["enforcement"="maxspeed"](${bb}););out center tags;`;
   try {
     const r = await fetch(CFG.overpass, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
     const j = await r.json();
-    const pts = j.elements.map(e => ({ id: 'osm' + e.id, lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, tags: e.tags || {} })).filter(p => p.lat);
-    setCameras(pts);
-  } catch { const el = $('#camCount'); if (el) el.textContent = 'camera data unavailable'; }
+    setCameras(j.elements.map(e => ({ id: 'osm' + e.id, lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, tags: e.tags || {} })).filter(p => p.lat));
+  } catch { setCameras([]); const e = $('#camCount'); if (e) e.textContent = 'camera data offline'; }
 }
 function setCameras(pts) {
-  // add user-reported cameras too
-  const user = S.reports.filter(r => r.type === 'camera').map(r => ({ id: r.id, lat: r.lat, lon: r.lon, tags: { maxspeed: r.limit } }));
-  S.cams = [];
-  layers.cams.clearLayers();
+  const user = S.reports.filter(r => r.type === 'camera').map(r => ({ id: r.id, lat: r.lat, lon: r.lon, tags: { maxspeed: r.limit }, user: true }));
+  camMarkers.forEach(m => m.remove()); camMarkers = []; S.cams = [];
   for (const p of [...pts, ...user]) {
-    const a = alongRoute([p.lat, p.lon]);
-    const onRoute = a && a.d < 40;
-    if (onRoute) p.along = a.along;
+    const a = alongRoute([p.lat, p.lon]), on = a && a.d < 40;
+    p.along = on ? a.along : null;
     S.cams.push(p);
-    const lim = p.tags.maxspeed ? `<br>Limit ${esc(p.tags.maxspeed)}` : '';
-    L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="pin" style="opacity:${onRoute ? 1 : .55}">📷</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) })
-      .bindPopup(`Speed camera${lim}`).addTo(layers.cams);
+    const lim = p.tags.maxspeed ? `<br>Limit <b>${esc(p.tags.maxspeed)}</b>` : '';
+    camMarkers.push(new maplibregl.Marker({ element: badge('cam', '📷', !on) }).setLngLat([p.lon, p.lat])
+      .setPopup(new maplibregl.Popup({ offset: 20 }).setHTML(`<b>Speed camera</b>${lim}${p.user ? '<br><small>Reported by you</small>' : ''}`)).addTo(map));
   }
-  const el = $('#camCount'); if (el) el.textContent = `${S.cams.filter(c => c.along != null).length} speed camera(s) on route`;
+  const e = $('#camCount'); if (e) { const n = S.cams.filter(c => c.along != null).length; e.textContent = `${n} speed camera${n === 1 ? '' : 's'}`; }
 }
 function alongRoute(p) {
   const r = S.route; if (!r) return null;
   let best = null;
   for (let i = 0; i < r.c.length - 1; i++) {
-    if (Math.abs(r.c[i][0] - p[0]) > 0.02 && Math.abs(r.c[i + 1][0] - p[0]) > 0.02) continue;
+    if (Math.abs(r.c[i][0] - p[0]) > .02 && Math.abs(r.c[i + 1][0] - p[0]) > .02) continue;
     const pr = projSeg(p, r.c[i], r.c[i + 1]);
     if (!best || pr.d < best.d) best = { d: pr.d, along: r.cum[i] + pr.t * (r.cum[i + 1] - r.cum[i]) };
   }
   return best;
 }
 
-/* ---------------- user reports (police etc.) ---------------- */
+/* ---------------- reports ---------------- */
 const RTYPES = {
-  police: { i: '👮', n: 'Police' }, camera: { i: '📷', n: 'Speed camera' }, accident: { i: '💥', n: 'Accident' },
-  hazard: { i: '⚠️', n: 'Hazard' }, traffic: { i: '🚗', n: 'Traffic jam' }, closure: { i: '⛔', n: 'Lane closed' }
+  police: { i: '👮', n: 'Police', c: '#2563eb' }, camera: { i: '📷', n: 'Speed camera', c: '#dc2626' }, accident: { i: '💥', n: 'Crash', c: '#7c3aed' },
+  hazard: { i: '⚠️', n: 'Hazard', c: '#d97706' }, traffic: { i: '🚗', n: 'Traffic', c: '#b91c1c' }, closure: { i: '🚧', n: 'Lane closed', c: '#475569' }
 };
-function pruneReports() {
-  const now = Date.now();
-  S.reports = S.reports.filter(r => now - r.t < (CFG.reportTTL[r.type] || 4 * 3600e3));
-  store.set('reports', S.reports);
-}
+function pruneReports() { const now = Date.now(); S.reports = S.reports.filter(r => now - r.t < (CFG.reportTTL[r.type] || 4 * 3600e3)); store.set('reports', S.reports); }
 function drawReports() {
-  layers.reports.clearLayers();
+  repMarkers.forEach(m => m.remove()); repMarkers = [];
   for (const r of S.reports) {
     if (r.type === 'camera') continue;
     const ago = Math.round((Date.now() - r.t) / 60000);
-    L.marker([r.lat, r.lon], { icon: L.divIcon({ className: '', html: `<div class="pin">${RTYPES[r.type].i}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) })
-      .bindPopup(`<b>${RTYPES[r.type].n}</b><br>reported ${ago} min ago<br><button onclick="removeReport('${r.id}')">Not there anymore</button>`).addTo(layers.reports);
+    repMarkers.push(new maplibregl.Marker({ element: badge(r.type, RTYPES[r.type].i) }).setLngLat([r.lon, r.lat])
+      .setPopup(new maplibregl.Popup({ offset: 20 }).setHTML(`<b>${RTYPES[r.type].n}</b><br><span style="color:#93a0b8">reported ${ago} min ago</span><br><button class="btn" style="height:36px;margin-top:8px;font-size:13px" onclick="removeReport('${r.id}')">Not there anymore</button>`)).addTo(map));
   }
 }
-window.removeReport = id => { S.reports = S.reports.filter(r => r.id !== id); store.set('reports', S.reports); drawReports(); if (S.route) loadCameras(); map.closePopup(); };
+window.removeReport = id => { S.reports = S.reports.filter(r => r.id !== id); store.set('reports', S.reports); drawReports(); if (S.route) loadCameras(); document.querySelectorAll('.maplibregl-popup').forEach(p => p.remove()); };
 function addReport(type) {
   const p = S.pos || [map.getCenter().lat, map.getCenter().lng];
   const rep = { id: 'r' + Date.now(), type, lat: p[0], lon: p[1], t: Date.now() };
   if (type === 'camera' && S.limit) rep.limit = S.limit;
   S.reports.push(rep); store.set('reports', S.reports);
   drawReports(); if (type === 'camera' && S.route) loadCameras();
-  closeSheet(); toast(`${RTYPES[type].i} ${RTYPES[type].n} reported — thanks!`);
+  closeSheet(); toast(`${RTYPES[type].i}  ${RTYPES[type].n} reported. Thanks!`);
 }
 $('#repBtn').onclick = () => {
-  openSheet(`<div class="big">Report</div><div class="mut">Marks it at your current location</div>
-    <div class="grid">${Object.entries(RTYPES).map(([k, v]) => `<button class="rep" data-k="${k}"><i>${v.i}</i>${v.n}</button>`).join('')}</div>
-    <button class="btn" style="width:100%;margin-top:12px" onclick="closeSheet()">Cancel</button>`);
+  openSheet(`<div class="grab"></div><div class="h2">What do you see?</div><div class="mut">Marked at your current location</div>
+    <div class="grid">${Object.entries(RTYPES).map(([k, v]) => `<button class="rep" data-k="${k}"><i style="background:${v.c}">${v.i}</i>${v.n}</button>`).join('')}</div>`);
   document.querySelectorAll('.rep').forEach(b => b.onclick = () => addReport(b.dataset.k));
 };
 
-/* ---------------- settings ---------------- */
+/* ---------------- sheets: style + settings ---------------- */
+$('#styleBtn').onclick = () => {
+  openSheet(`<div class="grab"></div><div class="h2">Map style</div>
+    <div class="styles">${Object.entries(STYLES).filter(([k]) => k !== 'sat').map(([k, v]) => `<button class="sty ${S.style === k ? 'on' : ''}" data-k="${k}"><div style="background-image:url('${v.thumb}')"></div>${v.n}</button>`).join('')}</div>
+    <label class="set" style="margin-top:8px"><span>3D driving view<small>Tilted view while navigating</small></span><input type="checkbox" class="sw" id="s3d" ${S.view3d ? 'checked' : ''}></label>`);
+  document.querySelectorAll('.sty').forEach(b => b.onclick = () => { applyStyle(b.dataset.k); document.querySelectorAll('.sty').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#s3d').onchange = e => { S.view3d = e.target.checked; store.set('view3d', S.view3d); if (S.nav && S.pos) navCam(S.pos, true); };
+};
 $('#setBtn').onclick = () => {
-  openSheet(`<div class="big">Settings</div>
-    <label class="set"><span>Voice guidance<small>Spoken turn & lane instructions</small></span><input type="checkbox" id="sVoice" ${S.voice ? 'checked' : ''}></label>
-    <label class="set"><span>GPS lane detection (beta)<small>Guesses your lane from GPS when signal is very precise. Phone GPS is often ±5 m, so tapping your lane is more reliable.</small></span><input type="checkbox" id="sGps" ${S.gpsLane ? 'checked' : ''}></label>
-    <label class="set"><span>Clear my reports</span><button class="btn red" id="sClr">Clear</button></label>
-    <button class="btn" style="width:100%;margin-top:12px" onclick="closeSheet()">Done</button>`);
+  openSheet(`<div class="grab"></div><div class="h2">Settings</div>
+    <label class="set"><span>Voice guidance<small>Spoken turn and lane instructions</small></span><input type="checkbox" class="sw" id="sVoice" ${S.voice ? 'checked' : ''}></label>
+    <label class="set"><span>GPS lane detection (beta)<small>Guesses your lane from GPS when the signal is very precise. Phone GPS is often off by 5 m, so tapping your lane is more reliable.</small></span><input type="checkbox" class="sw" id="sGps" ${S.gpsLane ? 'checked' : ''}></label>
+    <label class="set"><span>Clear my reports & recents</span><button class="btn red" style="height:40px" id="sClr">Clear</button></label>
+    <div class="mut" style="margin-top:12px;font-size:12px">Map data © OpenStreetMap contributors · Routing OSRM · Imagery © Esri</div>`);
   $('#sVoice').onchange = e => { S.voice = e.target.checked; store.set('voice', S.voice); updMute(); };
   $('#sGps').onchange = e => { S.gpsLane = e.target.checked; store.set('gpsLane', S.gpsLane); };
-  $('#sClr').onclick = () => { S.reports = []; store.set('reports', []); drawReports(); toast('Reports cleared'); };
+  $('#sClr').onclick = () => { S.reports = []; S.recent = []; store.set('reports', []); store.set('recent', []); drawReports(); toast('Cleared'); };
 };
 function openSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList.remove('hide'); }
 window.closeSheet = () => $('#sheet').classList.add('hide');
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
-function updMute() { $('#muteBtn').textContent = S.voice ? '🔊' : '🔇'; }
-$('#muteBtn').onclick = () => { S.voice = !S.voice; store.set('voice', S.voice); updMute(); if (!S.voice) speechSynthesis.cancel(); };
+function updMute() {
+  $('#muteBtn').innerHTML = S.voice
+    ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z" fill="#e5ecf6"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>'
+    : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z" fill="#f87171"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+}
+$('#muteBtn').onclick = () => { S.voice = !S.voice; store.set('voice', S.voice); updMute(); toast(S.voice ? 'Voice on' : 'Voice muted'); if (!S.voice) speechSynthesis.cancel(); };
 updMute();
 
 /* ---------------- voice / alerts ---------------- */
+let voicePick;
 function say(text, urgent) {
   if (!S.voice || !('speechSynthesis' in window)) return;
   if (urgent) speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; u.lang = 'en-GB';
+  const u = new SpeechSynthesisUtterance(text); u.rate = 1.03; u.lang = 'en-GB';
+  if (voicePick === undefined && speechSynthesis.getVoices) {
+    const vs = speechSynthesis.getVoices() || [];
+    voicePick = vs.find(v => /Samantha|Daniel|Google UK English|Serena|Karen/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang)) || null;
+  }
+  if (voicePick) u.voice = voicePick;
   speechSynthesis.speak(u);
 }
 let toastT;
-function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hide'), 3200); }
-let alertT;
-function showAlert(ico, txt, ms = 6000) {
-  const a = $('#alert'); a.querySelector('.ico').textContent = ico; a.querySelector('.txt').innerHTML = txt;
-  a.style.top = `calc(var(--st) + ${$('#banner').offsetHeight + 16}px)`;
-  a.classList.remove('hide'); clearTimeout(alertT); alertT = setTimeout(() => a.classList.add('hide'), ms);
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(hideToast, 3200); }
+function hideToast() { $('#toast').classList.add('hide'); }
+function showAlert(kind, icon, along, label) {
+  S.active = { kind, icon, along, label };
+  const a = $('#alert'); a.className = kind === 'cam' ? '' : kind === 'police' ? 'blue' : 'amber';
+  a.querySelector('.ai').textContent = icon; a.querySelector('.at').innerHTML = label;
+  a.style.top = `calc(var(--st) + ${$('#banner').offsetHeight + 20}px)`;
   if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
 }
+function updAlert(along) {
+  const a = $('#alert');
+  if (!S.active) return a.classList.add('hide');
+  const d = S.active.along - along;
+  if (d < -30) { S.active = null; return a.classList.add('hide'); }
+  a.classList.remove('hide');
+  a.style.top = `calc(var(--st) + ${$('#banner').offsetHeight + 20}px)`;
+  a.querySelector('.ad').textContent = d > 0 ? fd(d) : 'Now';
+}
 let beepCtx;
-function beep() {
-  try { beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = beepCtx.createOscillator(), g = beepCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(beepCtx.destination);
+function beep(f = 880) {
+  try {
+    beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = beepCtx.createOscillator(), g = beepCtx.createGain(); o.frequency.value = f; o.connect(g); g.connect(beepCtx.destination);
     g.gain.setValueAtTime(.15, beepCtx.currentTime); g.gain.exponentialRampToValueAtTime(.001, beepCtx.currentTime + .25); o.start(); o.stop(beepCtx.currentTime + .25);
   } catch { }
 }
 
-/* ---------------- navigation loop ---------------- */
+/* ---------------- navigation ---------------- */
+let lastStepIdx = -1;
 function beginNav(simulate) {
-  S.nav = true; S.follow = true; S.spoken = {}; S.alerted = new Set(); S.offCount = 0;
+  if (!S.route) return;
+  S.nav = true; S.follow = true; S.spoken = {}; S.alerted = new Set(); S.offCount = 0; S.active = null;
   S.userLane = null; S.laneSrc = null; S.laneSideHint = null; S.route.lastIdx = 0; lastStepIdx = -1;
-  $('#banner').classList.remove('hide');
-  $('#search').classList.add('hide');
-  map.setZoom(17);
+  $('#banner').classList.remove('hide'); $('#search').classList.add('hide');
   if (simulate) startSim(); else stopSim();
   renderBottom();
-  const first = S.route.steps[0];
-  say(instr(first) + '.', true);
-  if (S.pos) onPosition(S.pos, S.speed, S.heading, S.acc);
+  say(instr(S.route.steps[0]) + '.', true);
+  if (!simulate && S.pos) onPosition(S.pos, S.speed, S.heading, S.acc);
 }
 function endNav() {
   stopSim();
-  S.nav = false; S.route = null; S.dest = null;
-  layers.route.clearLayers(); layers.cams.clearLayers(); layers.dest.clearLayers();
-  $('#banner').classList.add('hide'); $('#bottom').classList.add('hide'); $('#search').classList.remove('hide');
-  $('#alert').classList.add('hide'); $('#limit').classList.add('hide'); $('#recenter').classList.add('hide');
+  S.nav = false; S.route = null; S.dest = null; S.active = null;
+  clearRouteDraw();
+  for (const id of ['#banner', '#bottom', '#alert', '#limit', '#recenter']) $(id).classList.add('hide');
+  $('#search').classList.remove('hide');
   speechSynthesis?.cancel();
+  map.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, zoom: Math.min(map.getZoom(), 15), duration: 900 });
   layoutFloating();
 }
 function renderBottom(remain, remainT) {
   const r = S.route; if (!r) return;
   remain = remain ?? r.total; remainT = remainT ?? r.dur;
   const b = $('#bottom'); b.classList.remove('hide');
+  const pct = Math.round(100 * (1 - remain / r.total));
   b.innerHTML = `<div class="row">
-    <div class="grow"><div class="big" style="color:#7cf5b2">${clock(remainT)}</div><div class="mut">${fmtTime(remainT)} · ${fmtDist(remain)}${S.sim ? ' · SIMULATION' : ''}</div></div>
-    ${S.sim ? `<button class="btn" id="simFast">${S.sim.mult}×</button>` : ''}
-    <button class="btn red" id="endN">End</button></div>`;
+      <div class="grow"><div class="eta" style="color:#4ade80">${clock(remainT)}</div>
+        <div class="mut">${fmtTime(remainT)} · ${fd(remain)}${S.sim ? ' · <span style="color:#a78bfa">DEMO</span>' : ''}</div></div>
+      ${S.sim ? `<button class="btn sq" id="simFast" style="font-weight:900">${S.sim.mult}×</button>` : ''}
+      <button class="btn sq" id="ovBtn" aria-label="Overview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2.2" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
+      <button class="btn red" id="endN">End</button></div>
+    <div class="prog"><i style="width:${pct}%"></i></div>`;
   $('#endN').onclick = endNav;
+  $('#ovBtn').onclick = () => { S.follow = false; $('#recenter').classList.remove('hide'); overview({ top: $('#banner').offsetHeight + 40, bottom: 200, left: 50, right: 80 }); };
   if (S.sim) $('#simFast').onclick = () => { S.sim.mult = S.sim.mult >= 4 ? 1 : S.sim.mult * 2; renderBottom(remain, remainT); };
   layoutFloating();
 }
 function layoutFloating() {
   const bh = $('#bottom').classList.contains('hide') ? 0 : $('#bottom').offsetHeight;
-  $('#speedo').style.bottom = `calc(${bh + 12}px + ${bh ? '0px' : 'var(--sb)'})`;
-  $('#fabs').style.bottom = `calc(${bh + 12}px + ${bh ? '0px' : 'var(--sb)'})`;
+  const v = `calc(${bh + 14}px + ${bh ? '0px' : 'var(--sb)'})`;
+  $('#speedo').style.bottom = v; $('#fabs').style.bottom = v;
+  $('#locate').classList.toggle('hide', S.nav);
+  $('#styleBtn').classList.toggle('hide', S.nav && innerHeight < 760);
 }
 addEventListener('resize', layoutFloating);
+
+function navCam(p, force) {
+  if (!S.follow && !force) return;
+  const kmh = S.speed * 3.6;
+  let z = kmh > 100 ? 16.2 : kmh > 70 ? 16.6 : kmh > 40 ? 17.1 : 17.6;
+  if (S._distTo != null && S._distTo < 350) z += .5;
+  if (!S.view3d) z -= .4;
+  const top = Math.round(innerHeight * (S.view3d ? .42 : .3));
+  map.easeTo({
+    center: ll(p), zoom: z, pitch: S.view3d ? 58 : 0, bearing: S.northUp ? 0 : S.heading,
+    padding: { top, bottom: 90, left: 0, right: 0 }, duration: S.sim ? 280 : 950, easing: t => t, essential: true
+  });
+}
 
 function snap(p) {
   const r = S.route, c = r.c;
   const scan = (from, to) => {
     let best = null;
-    for (let i = Math.max(0, from); i < Math.min(c.length - 1, to); i++) {
-      const pr = projSeg(p, c[i], c[i + 1]);
-      if (!best || pr.d < best.d) best = { i, ...pr };
-    }
+    for (let i = Math.max(0, from); i < Math.min(c.length - 1, to); i++) { const pr = projSeg(p, c[i], c[i + 1]); if (!best || pr.d < best.d) best = { i, ...pr }; }
     return best;
   };
   let b = scan(r.lastIdx - 3, r.lastIdx + 300);
@@ -571,139 +775,154 @@ function snap(p) {
   return b;
 }
 
-let lastStepIdx = -1;
 function onPosition(p, speed, heading, acc) {
-  S.pos = p; S.speed = speed; S.acc = acc;
+  S.pos = p; S.speed = speed || 0; S.acc = acc;
   if (heading != null && !isNaN(heading)) S.heading = heading;
-  if (!meMarker) meMarker = L.marker(p, { icon: meIcon, zIndexOffset: 1000, interactive: false }).addTo(map);
-  meMarker.setLatLng(p);
-  const svg = document.getElementById('meSvg'); if (svg) svg.style.transform = `rotate(${S.heading}deg)`;
-  // speedometer
-  const kmh = Math.round((speed || 0) * 3.6);
-  $('#spd b').textContent = kmh;
-  if (!S.nav || !S.route) { if (S.follow && !S.nav && !S._centeredOnce) { map.setView(p, 15); S._centeredOnce = true; } return; }
-  if (S.follow) map.panTo(p, { animate: true, duration: .4 });
+  setMe(p);
+  const kmh = Math.round(S.speed * 3.6);
+  $('#gauge b').textContent = kmh;
+  $('#gArc').setAttribute('stroke-dasharray', `${Math.min(1, kmh / 180) * 160.2} 213.6`);
+  $('#gArc').style.opacity = kmh ? 1 : 0;
+  if (!S.nav || !S.route) { if (!S._centered && !S.route) { map.jumpTo({ center: ll(p), zoom: 15.5 }); S._centered = true; } return; }
 
   const r = S.route, sn = snap(p);
+  navCam(p);
   // speed limit
-  let lim = null;
-  if (r.maxspeed && r.maxspeed[sn.i] && r.maxspeed[sn.i].speed) lim = r.maxspeed[sn.i].unit === 'mph' ? Math.round(r.maxspeed[sn.i].speed * 1.609) : r.maxspeed[sn.i].speed;
+  let lim = null; const ms = r.maxspeed?.[sn.i];
+  if (ms?.speed) lim = ms.unit === 'mph' ? Math.round(ms.speed * 1.609) : ms.speed;
   S.limit = lim;
   $('#limit').classList.toggle('hide', !lim); if (lim) $('#limit').textContent = lim;
   const over = lim && kmh > lim + 4;
-  $('#spd').classList.toggle('over', !!over);
-  if (over && !S._overBeep) { beep(); S._overBeep = Date.now(); } else if (!over) S._overBeep = 0; else if (Date.now() - S._overBeep > 10000) S._overBeep = 0;
+  $('#gauge').classList.toggle('over', !!over);
+  $('#gArc').setAttribute('stroke', over ? '#ef4444' : '#3b82f6');
+  if (over && (!S._overBeep || Date.now() - S._overBeep > 10000)) { beep(1100); S._overBeep = Date.now(); }
 
-  // off-route → reroute
+  // off route
   if (sn.d > CFG.offRouteM && acc < 50) S.offCount++; else S.offCount = 0;
   if (S.offCount >= 3 && Date.now() - S.lastReroute > 10000 && !S.sim) { reroute(); return; }
 
   const along = sn.along, steps = r.steps;
   let si = steps.findIndex(s => s._along > along + 5);
   if (si < 0) si = steps.length - 1;
-  const next = steps[si], prevStep = steps[si - 1];
-  const distTo = Math.max(0, next._along - along);
+  const next = steps[si], distTo = Math.max(0, next._along - along);
+  S._distTo = distTo;
 
-  // step changed → carry lane position forward
   if (si !== lastStepIdx) {
     if (lastStepIdx >= 0 && S.userLane != null) {
-      const li = laneInfo(steps[lastStepIdx]);
-      if (li) {
-        const side = sideOf(steps[lastStepIdx].maneuver.modifier) || 'left';
-        S.laneSideHint = { side, k: side === 'right' ? li.n - 1 - S.userLane : S.userLane };
-      }
+      const pli = laneInfo(steps[lastStepIdx]);
+      if (pli) { const side = sideOf(steps[lastStepIdx].maneuver.modifier) || 'left'; S.laneSideHint = { side, k: side === 'right' ? pli.n - 1 - S.userLane : S.userLane }; }
     }
     lastStepIdx = si;
   }
-
-  // GPS lane estimate
   const li = laneInfo(next);
-  if (li && S.userLane != null && S.userLane >= li.n) remapLaneForNewCount(li.n);
-  if (li && S.laneSideHint && S.userLane != null) remapLaneForNewCount(li.n);
+  if (li && S.userLane != null && (S.userLane >= li.n || S.laneSideHint)) remapLaneForNewCount(li.n);
   if (li && S.gpsLane && !S.sim && acc <= 5 && S.laneSrc !== 'tap') {
-    const W = li.n * CFG.laneWidth;
     S.laneSmooth.push(sn.left); if (S.laneSmooth.length > 5) S.laneSmooth.shift();
     const off = S.laneSmooth.reduce((a, b) => a + b, 0) / S.laneSmooth.length;
-    const lane = Math.floor((W / 2 - off) / CFG.laneWidth);
+    const lane = Math.floor((li.n * CFG.laneWidth / 2 - off) / CFG.laneWidth);
     if (lane >= 0 && lane < li.n) { S.userLane = lane; S.laneSrc = 'gps'; }
   }
   if (S.laneSrc === 'tap' && Date.now() - S._tapT > 45000) S.laneSrc = 'assumed';
 
   renderBanner(next, steps[si + 1], distTo, li);
+  drawManeuverArrow(next, distTo);
   speakLogic(si, next, distTo, li, kmh);
-  hazardAlerts(along, kmh);
+  hazardAlerts(along);
+  updAlert(along);
 
-  // remaining
-  const remain = Math.max(0, r.total - along);
-  const remainT = r.dur * (remain / r.total);
+  if (!S._lastDraw || Date.now() - S._lastDraw > 900) { drawRoute(along); S._lastDraw = Date.now(); }
+  const remain = Math.max(0, r.total - along), remainT = r.dur * (remain / r.total);
   if (!S._lastBottom || Date.now() - S._lastBottom > 3000) { renderBottom(remain, remainT); S._lastBottom = Date.now(); }
 
-  if (next.maneuver.type === 'arrive' && distTo < 25) {
-    say('You have arrived at your destination.', true); toast('🏁 You have arrived'); setTimeout(endNav, 2500);
-    S.nav = false;
-  }
+  if (next.maneuver.type === 'arrive' && distTo < 25) arrived();
+}
+function arrived() {
+  S.nav = false; stopSim();
+  say('You have arrived at your destination.', true);
+  const name = S.dest?.name || 'your destination';
+  openSheet(`<div class="grab"></div><div style="text-align:center;padding:10px 0 4px">
+    <div style="font-size:54px">🏁</div><div class="h2" style="margin-top:6px">You've arrived</div><div class="mut" style="margin-top:4px">${esc(name)}</div>
+    <button class="btn pri" style="width:100%;margin-top:18px" onclick="closeSheet()">Done</button></div>`);
+  endNav();
+}
+
+function drawManeuverArrow(step, distTo) {
+  const t = step.maneuver.type;
+  if (distTo > 450 || t === 'arrive' || t === 'depart' || t === 'new name' || (t === 'continue' && !step.maneuver.modifier?.includes('slight'))) { setData('arrowLine', EMPTY); setData('arrowHead', EMPTY); return; }
+  const a = step._along, pts = slice(Math.max(0, a - 55), Math.min(S.route.total, a + 32));
+  if (pts.length < 2) return;
+  const end = pts[pts.length - 1], prev = pts[pts.length - 2], brg = bearing(prev, end);
+  const tip = offsetM(end, brg, 9), l = offsetM(end, brg - 90, 7), rr = offsetM(end, brg + 90, 7);
+  setData('arrowLine', line(pts));
+  setData('arrowHead', { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[ll(l), ll(tip), ll(rr), ll(l)]] } });
 }
 
 function renderBanner(step, after, distTo, li) {
   $('#mIcon').innerHTML = maneuverIcon(step);
-  $('#mDist').textContent = fmtDist(distTo);
-  $('#mText').textContent = instr(step);
-  const tw = toward(step), nm = roadName(step);
-  $('#mSub').textContent = [step.exits ? 'Exit ' + step.exits.split(';')[0] : '', tw && !instr(step).includes(tw) ? '→ ' + tw : '', nm && !instr(step).includes(nm) ? nm : ''].filter(Boolean).join('  ·  ');
-  // lanes
+  const [dv, du] = fmtDist(distTo);
+  $('#mDist').innerHTML = `${dv}<small>${du}</small>`;
+  const txt = instr(step);
+  $('#mText').textContent = txt;
+  $('#mainInstr').classList.toggle('soon', distTo < 200);
+  $('#approach').style.width = distTo < 800 ? `${Math.round(100 * (1 - distTo / 800))}%` : '0';
+  const tw = toward(step), chips = [];
+  if (step.exits) chips.push(`<span class="chip exit">EXIT ${esc(step.exits.split(';')[0])}</span>`);
+  if (step.ref && !txt.includes(step.ref)) chips.push(`<span class="chip sign">${esc(step.ref.split(';')[0])}</span>`);
+  if (tw && !txt.includes(tw)) chips.push(`<span class="chip">→ ${esc(tw)}</span>`);
+  $('#mSub').innerHTML = chips.join('');
+
   const box = $('#lanesBox');
   if (li && distTo < 3000) {
     box.classList.remove('hide');
-    $('#lanes').innerHTML = li.lanes.map((l, i) => {
-      const valid = li.valid.includes(i) && !li.all ? 'valid' : li.all ? 'valid' : '';
-      const inds = (l.indications && l.indications.length ? l.indications : ['straight']);
+    const w = Math.max(40, Math.min(70, Math.floor((Math.min(innerWidth, 560) - 60) / li.n)));
+    $('#strip').innerHTML = li.lanes.map((l, i) => {
+      const ok = li.valid.includes(i);
+      const inds = l.indications?.length ? l.indications : ['straight'];
       const arrows = inds.map(ind => {
         const hot = l.valid && (!l.valid_indication || l.valid_indication === ind);
-        return `<svg viewBox="0 0 40 40" width="34" height="34" style="position:absolute">${arrowPath(ind, hot ? '#fff' : '#5c6a82')}</svg>`;
+        return `<svg viewBox="0 0 40 40" width="40" height="40">${arrowPath(ind, hot || li.all ? '#fff' : 'rgba(255,255,255,.28)')}</svg>`;
       }).join('');
-      return `<div class="lane ${valid} ${S.userLane === i ? 'me' : ''}" data-i="${i}"><span class="num">${i + 1}</span><div style="position:relative;width:34px;height:34px">${arrows}</div></div>`;
+      return `<div class="ln ${ok ? 'valid' : ''}" data-i="${i}" style="width:${w}px"><div class="arr">${arrows}</div>${S.userLane === i ? CAR : `<span class="no">${i + 1}</span>`}</div>`;
     }).join('');
-    document.querySelectorAll('.lane').forEach(el => el.onclick = () => setUserLane(+el.dataset.i, li));
-    const adv = laneAdvice(li);
-    const a = $('#laneAdvice'); a.className = adv.cls; a.textContent = adv.text;
+    document.querySelectorAll('.ln').forEach(e => e.onclick = () => setUserLane(+e.dataset.i, li));
+    const adv = laneAdvice(li), a = $('#laneAdvice');
+    a.className = adv.cls;
+    if (adv.html) a.innerHTML = adv.html; else a.textContent = adv.text;
     $('#laneHint').textContent = S.userLane == null ? 'Tap the lane you\'re in for exact directions'
-      : S.laneSrc === 'gps' ? 'Your lane: detected by GPS (tap to correct)'
-      : S.laneSrc === 'assumed' ? 'Your lane: assumed from last turn (tap to correct)'
-      : S.laneSrc === 'sim' ? 'Simulated driver lane' : 'Your lane: set by you';
+      : S.laneSrc === 'gps' ? 'Lane detected by GPS · tap to correct'
+      : S.laneSrc === 'assumed' ? 'Lane assumed from your last turn · tap to correct'
+      : S.laneSrc === 'sim' ? 'Demo driver · tap a lane to take over' : 'Lane set by you';
   } else if (distTo < 1500 && ['off ramp', 'fork', 'on ramp'].includes(step.maneuver.type) && sideOf(step.maneuver.modifier)) {
     box.classList.remove('hide');
-    $('#lanes').innerHTML = '';
-    const a = $('#laneAdvice'); a.className = 'info';
-    a.textContent = `Get into the far-${sideOf(step.maneuver.modifier)} lane`;
-    $('#laneHint').textContent = 'Lane details not mapped here';
+    $('#strip').innerHTML = '';
+    const a = $('#laneAdvice'); a.className = 'info'; a.textContent = `Get into the far-${sideOf(step.maneuver.modifier)} lane`;
+    $('#laneHint').textContent = 'Lane details aren\'t mapped here';
   } else box.classList.add('hide');
-  // "then" preview when next maneuver is close
+
   const tb = $('#thenBox');
   if (after && after._along - step._along < 400 && after.maneuver.type !== 'arrive') {
     tb.classList.remove('hide');
-    tb.innerHTML = `<b style="color:#fff">Then</b> <svg viewBox="0 0 40 40" width="22" height="22">${maneuverIcon(after)}</svg> ${esc(instr(after))}`;
+    tb.innerHTML = `<b>Then</b><svg viewBox="0 0 40 40" width="22" height="22">${maneuverIcon(after)}</svg><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(instr(after))}</span>`;
   } else tb.classList.add('hide');
 }
 function setUserLane(i, li) {
   S.userLane = i; S.laneSrc = 'tap'; S._tapT = Date.now(); S.laneSideHint = null;
-  const adv = laneAdvice(li);
-  if (adv) say(adv.say, true);
+  if (S.sim) S.sim.manual = true;
+  if (navigator.vibrate) navigator.vibrate(20);
+  const adv = laneAdvice(li); if (adv) say(adv.say, true);
   if (S.pos) onPosition(S.pos, S.speed, S.heading, S.acc);
 }
 
 function speakLogic(si, step, d, li, kmh) {
-  const fast = kmh > 75;
-  const marks = fast ? [2000, 800, 300] : [800, 300, 60];
+  const fast = kmh > 75, marks = fast ? [2000, 800, 300] : [800, 300, 60];
   const sp = S.spoken[si] || (S.spoken[si] = {});
   const stepLen = step._along - (S.route.steps[si - 1]?._along ?? 0);
   for (let k = 0; k < marks.length; k++) {
     const m = marks[k];
     if (d <= m && !sp[k] && (stepLen > m * 1.15 || k === marks.length - 1)) {
-      // mark all farther marks as done too
       for (let j = 0; j <= k; j++) sp[j] = true;
       if (step.maneuver.type === 'arrive') { if (k < marks.length - 1) say(`Your destination is in ${spokenDist(d)}.`); return; }
-      const pre = k === marks.length - 1 ? 'Now, ' : `In ${spokenDist(d)}, `;
-      let txt = pre + lowerFirst(instr(step)) + '.';
+      let txt = (k === marks.length - 1 ? 'Now, ' : `In ${spokenDist(d)}, `) + lowerFirst(instr(step)) + '.';
       const adv = laneAdvice(li);
       if (adv && !li.all) txt += ' ' + (adv.moves ? laneGroupText(li) + '. ' + adv.say : adv.moves === 0 ? 'Stay in your lane.' : adv.say);
       else if (!li && ['off ramp', 'fork'].includes(step.maneuver.type) && sideOf(step.maneuver.modifier) && k < marks.length - 1) txt += ` Get into the ${sideOf(step.maneuver.modifier)} lane.`;
@@ -711,34 +930,32 @@ function speakLogic(si, step, d, li, kmh) {
       return;
     }
   }
-  // repeat lane-change nag if still in wrong lane and close
   if (li && !li.all && S.userLane != null && d < (fast ? 1000 : 400) && d > 80) {
     const adv = laneAdvice(li);
-    if (adv.moves && (!S._nag || Date.now() - S._nag > 9000)) { S._nag = Date.now(); say(adv.say); }
+    if (adv.moves && (!S._nag || Date.now() - S._nag > 9000)) { S._nag = Date.now(); say(adv.say); beep(660); }
   }
 }
-const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
 
-function hazardAlerts(along, kmh) {
+function hazardAlerts(along) {
   for (const c of S.cams) {
     if (c.along == null) continue;
     const ahead = c.along - along;
     if (ahead > 0 && ahead < CFG.camWarnM && !S.alerted.has(c.id)) {
       S.alerted.add(c.id);
       const lim = c.tags.maxspeed || S.limit;
-      showAlert('📷', `Speed camera in ${fmtDist(ahead)}${lim ? ` · limit <b>${esc(lim)}</b>` : ''}`);
+      showAlert('cam', '📷', c.along, `Speed camera${lim ? ` · limit <b>${esc(lim)}</b>` : ''}`);
       beep(); say(`Speed camera ahead${lim ? ', limit ' + String(lim).replace(/\D+/g, '') : ''}.`);
     }
   }
   for (const rp of S.reports) {
     if (rp.type === 'camera') continue;
-    if (rp._along === undefined || rp._rt !== S.route) { const a = alongRoute([rp.lat, rp.lon]); rp._rt = S.route; rp._along = a && a.d < 50 ? a.along : null; }
+    if (rp._rt !== S.route) { const a = alongRoute([rp.lat, rp.lon]); rp._rt = S.route; rp._along = a && a.d < 50 ? a.along : null; }
     if (rp._along == null) continue;
     const ahead = rp._along - along;
     if (ahead > 0 && ahead < CFG.reportWarnM && !S.alerted.has(rp.id)) {
       S.alerted.add(rp.id);
       const ago = Math.round((Date.now() - rp.t) / 60000);
-      showAlert(RTYPES[rp.type].i, `${RTYPES[rp.type].n} reported ahead · ${fmtDist(ahead)} <span class="mut">(${ago} min ago)</span>`);
+      showAlert(rp.type === 'police' ? 'police' : 'other', RTYPES[rp.type].i, rp._along, `${RTYPES[rp.type].n} reported · ${ago} min ago`);
       say(`${RTYPES[rp.type].n} reported ahead.`);
     }
   }
@@ -748,10 +965,9 @@ async function reroute() {
   S.lastReroute = Date.now(); S.offCount = 0;
   toast('Rerouting…'); say('Rerouting.', true);
   try {
-    const rt = await fetchRoute(S.pos, [S.dest.lat, S.dest.lon]);
-    S.route = prepRoute(rt); S.spoken = {}; lastStepIdx = -1;
-    drawRoute(); setCameras(S.cams.map(c => ({ ...c, along: undefined })));
-  } catch { toast('Could not reroute — check connection'); }
+    S.route = prepRoute(await fetchRoute(S.pos, [S.dest.lat, S.dest.lon])); S.spoken = {}; lastStepIdx = -1;
+    drawRoute(0); setCameras(S.cams);
+  } catch { toast('Could not reroute. Check your connection'); }
 }
 
 /* ---------------- GPS ---------------- */
@@ -767,60 +983,62 @@ function startGPS() {
       if (spd == null && dt > 0) spd = dd / dt;
       if ((hd == null || isNaN(hd)) && dd > 3) hd = bearing(lastFix.p, p);
     }
+    if (spd != null && spd < 1.5) hd = null; // heading unreliable when stopped
     lastFix = { p, t: g.timestamp };
     onPosition(p, spd || 0, hd, g.coords.accuracy);
-  }, err => { if (err.code === 1) toast('Location blocked — allow location to navigate (demo works without it)'); },
+  }, err => { if (err.code === 1) toast('Location is off. Allow it to navigate (the demo works without it)'); },
   { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
 }
 
 /* ---------------- simulation ---------------- */
-function startSim() {
-  stopSim();
-  S.sim = { along: 0, mult: 1, last: performance.now(), laneT: 0 };
-  S.userLane = null;
-  S.sim.timer = setInterval(simTick, 250);
-}
+function startSim() { stopSim(); S.sim = { along: 0, mult: 1, last: performance.now(), laneT: 0 }; S.userLane = null; S.sim.timer = setInterval(simTick, 250); }
 function stopSim() { if (S.sim) clearInterval(S.sim.timer); S.sim = null; }
 function simTick() {
   const r = S.route; if (!r || !S.sim) return;
-  const now = performance.now(), dt = (now - S.sim.last) / 1000; S.sim.last = now;
-  // target speed: speed limit or road-ish default, slow near maneuvers
-  let i = 0; while (i < r.c.length - 2 && r.cum[i + 1] < S.sim.along) i++;
+  const now = performance.now(), dt = Math.min(.5, (now - S.sim.last) / 1000); S.sim.last = now;
+  let { i } = pointAt(S.sim.along);
   let v = (r.maxspeed?.[i]?.speed || 80) / 3.6;
   const ns = r.steps.find(s => s._along > S.sim.along + 5);
   const dn = ns ? ns._along - S.sim.along : 1e9;
-  if (ns && ['turn', 'end of road', 'roundabout', 'rotary'].includes(ns.maneuver.type) && dn < 150) v = Math.min(v, 30 / 3.6);
+  if (ns && /turn|end of road|roundabout|rotary/.test(ns.maneuver.type) && dn < 150) v = Math.min(v, 30 / 3.6);
   v = Math.min(v, 120 / 3.6);
   S.sim.along = Math.min(r.total, S.sim.along + v * dt * S.sim.mult);
-  while (i < r.c.length - 2 && r.cum[i + 1] < S.sim.along) i++;
-  const seg = r.cum[i + 1] - r.cum[i] || 1, t = (S.sim.along - r.cum[i]) / seg;
-  const p = [r.c[i][0] + (r.c[i + 1][0] - r.c[i][0]) * t, r.c[i][1] + (r.c[i + 1][1] - r.c[i][1]) * t];
-  // simulated driver: starts in a random lane, obeys lane advice when < 1.5 km
-  if (ns) {
+  const pa = pointAt(S.sim.along), pb = pointAt(S.sim.along + 15);
+  if (ns && !S.sim.manual) {
     const li = laneInfo(ns);
     if (li && !li.all) {
       if (S.userLane == null || S.userLane >= li.n) { S.userLane = li.valid[0] === 0 ? li.n - 1 : 0; S.laneSrc = 'sim'; }
-      if (dn < 750 && now - S.sim.laneT > 2500) {
-        const adv = laneAdvice(li);
-        if (adv?.moves) { S.userLane += Math.sign(adv.moves); S.sim.laneT = now; }
-        else S.sim.laneT = now;
-      }
+      if (dn < 750 && now - S.sim.laneT > 2500) { const adv = laneAdvice(li); if (adv?.moves) { S.userLane += Math.sign(adv.moves); S.laneSrc = 'sim'; } S.sim.laneT = now; }
     }
   }
-  onPosition(p, v, bearing(r.c[i], r.c[i + 1]), 3);
+  onPosition(pa.p, v, bearing(pa.p, pb.p), 3);
   if (S.sim && S.sim.along >= r.total) stopSim();
 }
 
 /* ---------------- search ---------------- */
 let qT, qCtl;
+const PIN_I = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#93a0b8"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+const CLOCK_I = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#93a0b8" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function showRecents() {
+  const box = $('#results');
+  if (!S.recent.length) return box.classList.add('hide');
+  box.innerHTML = '<div class="sec">Recent</div>' + S.recent.map((x, i) => `<div class="res" data-r="${i}"><span class="ri">${CLOCK_I}</span><span class="t"><b>${esc(x.name)}</b><small>${esc(x.sub || '')}</small></span></div>`).join('');
+  box.classList.remove('hide');
+  box.querySelectorAll('[data-r]').forEach(e => e.onclick = () => chooseDest(S.recent[+e.dataset.r]));
+}
+$('#q').addEventListener('focus', () => { if (!$('#q').value.trim()) showRecents(); $('#demoCard').classList.add('hide'); });
+$('#q').addEventListener('blur', () => setTimeout(() => { if (!$('#q').value.trim()) { $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); } }, 200));
 $('#q').addEventListener('input', e => {
   clearTimeout(qT);
   const v = e.target.value.trim();
-  if (v.length < 3) { $('#results').classList.add('hide'); return; }
-  qT = setTimeout(() => search(v), 400);
+  $('#qClear').classList.toggle('hide', !v);
+  if (v.length < 3) { if (!v) showRecents(); else $('#results').classList.add('hide'); return; }
+  qT = setTimeout(() => search(v), 350);
 });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qT); search(e.target.value.trim()); } });
+$('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').classList.add('hide'); $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); };
 async function search(v) {
+  if (!v) return;
   qCtl?.abort(); qCtl = new AbortController();
   const c = S.pos || [map.getCenter().lat, map.getCenter().lng];
   const vb = [c[1] - 1, c[0] + 1, c[1] + 1, c[0] - 1].join(',');
@@ -828,30 +1046,35 @@ async function search(v) {
     const r = await fetch(`${CFG.nominatim}?format=jsonv2&limit=7&q=${encodeURIComponent(v)}&viewbox=${vb}&accept-language=en`, { signal: qCtl.signal });
     const j = await r.json();
     const box = $('#results');
-    box.innerHTML = j.length ? j.map((x, i) => `<div data-i="${i}">${esc(x.name || x.display_name.split(',')[0])}<small>${esc(x.display_name)}</small></div>`).join('') : '<div>No results</div>';
+    box.innerHTML = j.length ? j.map((x, i) => {
+      const d = S.pos ? ` · ${fd(hav(S.pos, [+x.lat, +x.lon]))}` : '';
+      return `<div class="res" data-i="${i}"><span class="ri">${PIN_I}</span><span class="t"><b>${esc(x.name || x.display_name.split(',')[0])}</b><small>${esc(x.display_name)}${d}</small></span></div>`;
+    }).join('') : '<div class="res"><span class="t"><b>No results</b><small>Try a different name</small></span></div>';
     box.classList.remove('hide');
-    box.querySelectorAll('[data-i]').forEach(el => el.onclick = () => {
-      const x = j[+el.dataset.i];
-      box.classList.add('hide'); $('#q').blur();
+    box.querySelectorAll('[data-i]').forEach(e => e.onclick = () => {
+      const x = j[+e.dataset.i];
       chooseDest({ lat: +x.lat, lon: +x.lon, name: x.name || x.display_name.split(',')[0], sub: x.display_name });
     });
-  } catch (e) { if (e.name !== 'AbortError') toast('Search failed — check connection'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('Search failed. Check your connection'); }
 }
 function chooseDest(d) {
-  $('#results').classList.add('hide');
-  if (!S.pos) toast('No GPS fix — routing from the map centre');
+  $('#results').classList.add('hide'); $('#q').blur(); $('#q').value = ''; $('#qClear').classList.add('hide');
+  if (!d.from) {
+    S.recent = [d, ...S.recent.filter(x => x.name !== d.name || Math.abs(x.lat - d.lat) > 1e-4)].slice(0, 6);
+    store.set('recent', S.recent);
+    if (!S.pos) toast('No GPS yet, routing from the map centre');
+  }
   startRoute(d);
 }
-$('#demo').onclick = () => {
-  // Dubai Marina (JBR side) → The Dubai Mall via Sheikh Zayed Road: lots of lane splits & exits
-  startRoute({ lat: 25.1972, lon: 55.2796, name: 'The Dubai Mall (demo)', from: [25.0772, 55.1390] }, { simulate: true });
+$('#demoCard').onclick = () => {
+  startRoute({ lat: 25.1972, lon: 55.2796, name: 'The Dubai Mall', sub: 'Demo drive from Dubai Marina via Sheikh Zayed Road', from: [25.0772, 55.1390] }, { simulate: true });
 };
 
 /* ---------------- boot ---------------- */
 pruneReports(); drawReports(); layoutFloating(); startGPS();
 setInterval(() => { pruneReports(); drawReports(); }, 60000);
-// unlock speech on iOS with first touch
-addEventListener('touchend', function u() { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { } removeEventListener('touchend', u); }, { once: true });
+addEventListener('touchend', function u() { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { } }, { once: true });
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { voicePick = undefined; };
 </script>
 </body>
 </html>
