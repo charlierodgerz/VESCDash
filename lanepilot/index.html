@@ -117,7 +117,7 @@ svg{display:block}
 .grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 10px}
 .row{display:flex;gap:10px;align-items:center}
 .grow{flex:1;min-width:0}
-.eta{font-size:28px;font-weight:900;letter-spacing:-.8px}
+.eta{white-space:nowrap;font-size:28px;font-weight:900;letter-spacing:-.8px}
 .mut{color:var(--mut);font-size:13.5px;font-weight:500}
 .btn{height:52px;padding:0 18px;border-radius:16px;background:var(--glass2);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line)}
 .btn:active{transform:scale(.97)}
@@ -153,6 +153,50 @@ label.set small{display:block;color:var(--mut);font-size:12px;font-weight:500;ma
 .mk.off{opacity:.55;transform:scale(.8)}
 .destpin{width:40px;height:52px}
 #puck{width:56px;height:56px;pointer-events:none}
+
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bottom{max-height:78vh;overflow-y:auto}
+.rcards{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 2px;padding:0 16px 4px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.rcards::-webkit-scrollbar{display:none}
+.rcard{flex:0 0 auto;min-width:min(72%,300px);text-align:left;padding:12px 14px;border-radius:18px;background:var(--glass2);border:2px solid var(--line);scroll-snap-align:start}
+.rcard.on{border-color:var(--acc);background:rgba(37,99,235,.2)}
+.rcard .rt{font-size:22px;font-weight:900;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
+.rcard .rs{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:12.5px;font-weight:600;color:#cbd5e1}
+.tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:#1d4ed8;letter-spacing:0}
+.tag.calm{background:#047857}
+.tog{display:flex;align-items:center;gap:10px;margin:10px 2px 0;font-weight:600;font-size:14px}
+.sw.sm{transform:scale(.8);transform-origin:left center;margin-right:-8px}
+.sec2{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;margin:14px 2px 6px}
+.brief{max-height:24vh;overflow-y:auto;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.bi{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+.bi:last-child{border-bottom:0}
+.bi b{display:block;font-size:13.5px;font-weight:700;line-height:1.25}
+.bi small{color:var(--mut);font-size:12px}
+.bi svg{flex:none;background:#1d4ed8;border-radius:8px;padding:2px}
+.mini-l{display:flex;gap:2px;flex:none;padding:3px;background:#262b33;border-radius:4px}
+.mini-l i{width:8px;height:20px;border-radius:2px;background:#4b5563}.mini-l i.v{background:#22c55e}
+.missc{color:#fca5a5;font-weight:700}
+.chip.miss{background:#dc2626}
+#cats{display:flex;gap:8px;overflow-x:auto;margin:10px -12px 0;padding:0 12px 4px;scrollbar-width:none}
+#cats::-webkit-scrollbar{display:none}
+.cat{flex:none;height:40px;padding:0 14px;border-radius:20px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cat.saved{background:rgba(4,120,87,.85);border-color:rgba(74,222,128,.4)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
+.stats div{background:var(--glass2);border-radius:16px;padding:12px 6px;text-align:center;border:1px solid var(--line)}
+.stats b{display:block;font-size:24px;font-weight:900}.stats small{color:var(--mut);font-size:11.5px;font-weight:600}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mk.toll{background:#ca8a04}.mk.car{background:#0ea5e9}
+#hud{position:fixed;inset:0;z-index:70;background:#000;color:#6dffa6;display:flex;flex-direction:column}
+#hudIn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#hud.mirror #hudIn{transform:scaleY(-1)}
+#hIcon{width:38vmin;height:38vmin}
+#hDist{font-size:17vmin;font-weight:900;letter-spacing:-.04em;line-height:1}
+#hText{font-size:5.5vmin;font-weight:700;margin-top:2vmin;max-width:90vw}
+#hLane{font-size:7vmin;font-weight:900;color:#ffc14d;margin-top:3vmin}
+#hSpd{font-size:6vmin;font-weight:800;margin-top:2vmin;color:#fff}
+#hudBar{display:flex;gap:10px;padding:12px 16px calc(var(--sb) + 12px)}
+#bottom .navrow .btn.sq{width:46px;height:46px}#bottom .navrow .btn.red{height:46px;padding:0 14px}#bottom .navrow .eta{font-size:25px}
+#hudBar .btn{flex:1;background:#111;color:#aaa}
 </style>
 </head>
 <body>
@@ -166,6 +210,7 @@ label.set small{display:block;color:var(--mut);font-size:12px;font-weight:500;ma
     <button id="qClear" class="hide" aria-label="Clear">✕</button>
   </div>
   <div id="results" class="glass hide"></div>
+  <div id="cats"></div>
   <button id="demoCard" class="glass">
     <span class="play"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></span>
     <span><b>Try the demo drive</b><small>Dubai Marina → Dubai Mall · simulated, with lane guidance</small></span>
@@ -197,7 +242,7 @@ label.set small{display:block;color:var(--mut);font-size:12px;font-weight:500;ma
 <div id="speedo">
   <div id="gauge" class="glass">
     <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="6" stroke-dasharray="160.2 213.6" transform="rotate(135 42 42)" stroke-linecap="round"/>
-      <circle id="gArc" cx="42" cy="42" r="34" fill="none" stroke="#3b82f6" stroke-width="6" stroke-dasharray="0 213.6" transform="rotate(135 42 42)" stroke-linecap="round"/></svg>
+      <circle id="gArc" style="opacity:0" cx="42" cy="42" r="34" fill="none" stroke="#3b82f6" stroke-width="6" stroke-dasharray="0 213.6" transform="rotate(135 42 42)" stroke-linecap="round"/></svg>
     <div class="v"><b>0</b><span>km/h</span></div>
   </div>
   <div id="limit" class="hide"></div>
@@ -214,6 +259,8 @@ label.set small{display:block;color:var(--mut);font-size:12px;font-weight:500;ma
 </div>
 
 <div id="bottom" class="glass hide"></div>
+<div id="hud" class="hide"><div id="hudIn"><svg id="hIcon" viewBox="0 0 40 40"></svg><div id="hDist"></div><div id="hText"></div><div id="hLane"></div><div id="hSpd"></div></div>
+  <div id="hudBar"><button class="btn" id="hudMirror">Mirror for windshield</button><button class="btn" id="hudExit">Exit HUD</button></div></div>
 <div id="sheet" class="hide"><div id="sheetIn" class="glass"></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -249,7 +296,10 @@ const S = {
   style: store.get('style', 'hybrid'),
   cams: [], reports: store.get('reports', []), recent: store.get('recent', []),
   offCount: 0, lastReroute: 0, spoken: {}, alerted: new Set(), active: null,
-  dest: null, laneSmooth: []
+  dest: null, laneSmooth: [], alts: [], stop: null,
+  avoidToll: store.get('avoidToll', false), home: store.get('home', null), work: store.get('work', null), parked: store.get('parked', null),
+  stats: Object.assign({ nailed: 0, missed: 0, saved: 0, streak: 0, best: 0, km: 0 }, store.get('stats', {})),
+  trip: { nailed: 0, missed: 0, saved: 0 }, pendingJ: null
 };
 const ll = p => [p[1], p[0]];             // [lat,lon] → [lng,lat]
 
@@ -295,7 +345,10 @@ const EMPTY = { type: 'FeatureCollection', features: [] };
 const zoomW = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 10, a, 18, b];
 map.on('load', () => {
   applyStyle(S.style);
-  for (const id of ['done', 'rem', 'junc', 'arrowLine', 'arrowHead']) map.addSource(id, { type: 'geojson', data: EMPTY });
+  for (const id of ['alts', 'done', 'rem', 'junc', 'arrowLine', 'arrowHead']) map.addSource(id, { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'altsCase', type: 'line', source: 'alts', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1e293b', 'line-width': zoomW(6, 18) } });
+  map.addLayer({ id: 'alts', type: 'line', source: 'alts', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#94a3b8', 'line-width': zoomW(4, 13) } });
+  map.on('click', 'alts', e => selectAlt(e.features[0].properties.i));
   map.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#94a3b8', 'line-width': zoomW(4, 16), 'line-opacity': .55 } });
   map.addLayer({ id: 'remGlow', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#60a5fa', 'line-width': zoomW(10, 34), 'line-opacity': .25, 'line-blur': 6 } });
   map.addLayer({ id: 'remCase', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b2e6b', 'line-width': zoomW(6, 20) } });
@@ -435,7 +488,7 @@ function instr(step) {
   const side = sideOf(mod);
   switch (t) {
     case 'depart': return `Head ${dirWord(m.bearing_after)}${name ? ' on ' + name : ''}`;
-    case 'arrive': return `Arrive at your destination${side ? ' on the ' + side : ''}`;
+    case 'arrive': return step._final ? `Arrive at your destination${side ? ' on the ' + side : ''}` : `Arrive at ${S.stop?.name || 'your stop'}`;
     case 'off ramp': return `Take ${exitN || 'the exit'}${side ? ' on the ' + side : ''}${tow || onto}`;
     case 'on ramp': return `Take the ramp${side ? ' on the ' + side : ''}${onto || tow}`;
     case 'fork': return `Keep ${side || 'straight'} at the fork${tow || onto}`;
@@ -492,13 +545,22 @@ function remapLaneForNewCount(newN) {
 }
 
 /* ---------------- routing ---------------- */
-async function fetchRoute(from, to) {
-  const base = `${CFG.osrm}${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson&steps=true`;
-  let r = await fetch(base + '&annotations=maxspeed').catch(() => null);
-  if (!r || !r.ok) r = await fetch(base);
-  const j = await r.json();
-  if (j.code !== 'Ok' || !j.routes?.length) throw new Error(j.message || 'No route found');
-  return j.routes[0];
+const inUAE = p => p && p[0] > 22 && p[0] < 26.6 && p[1] > 51 && p[1] < 56.6;
+function salikRate(d = new Date()) { // Dubai variable Salik pricing (approx.)
+  const h = d.getHours() + d.getMinutes() / 60, wd = d.getDay();
+  if (h >= 1 && h < 6) return 0;
+  if (wd >= 1 && wd <= 5 && ((h >= 6 && h < 10) || (h >= 16 && h < 20))) return 6;
+  return 4;
+}
+const isCritical = s => { const li = laneInfo(s); return !!(li && !li.all) || ['off ramp', 'fork'].includes(s.maneuver.type); };
+async function fetchRoutes(pts, { alts = false } = {}) {
+  const base = `${CFG.osrm}${pts.map(p => (+p[1]).toFixed(6) + ',' + (+p[0]).toFixed(6)).join(';')}?overview=full&geometries=geojson&steps=true${alts && pts.length === 2 ? '&alternatives=3' : ''}`;
+  const get = async q => { try { const r = await fetch(base + q); const j = await r.json(); return j.code === 'Ok' && j.routes?.length ? j.routes : null; } catch { return null; } };
+  let rts = null;
+  if (S.avoidToll) { rts = await get('&exclude=toll&annotations=maxspeed') || await get('&exclude=toll'); if (!rts) toast('Couldn\'t avoid tolls on this trip'); }
+  rts = rts || await get('&annotations=maxspeed') || await get('');
+  if (!rts) throw new Error('No route found');
+  return rts;
 }
 function prepRoute(rt) {
   const c = rt.geometry.coordinates.map(p => [p[1], p[0]]);
@@ -512,50 +574,73 @@ function prepRoute(rt) {
     for (let i = idx; i < Math.min(c.length, idx + 4000); i++) { const d = hav(c[i], ml); if (d < bd) { bd = d; best = i; } if (bd < 1) break; }
     idx = best; s._along = cum[best];
   }
-  return { c, cum, steps, total: cum[cum.length - 1], maxspeed: rt.legs[0].annotation?.maxspeed || null, lastIdx: 0, dur: rt.duration };
+  steps[steps.length - 1]._final = true;
+  const ms = rt.legs.flatMap(l => l.annotation?.maxspeed || []);
+  return { c, cum, steps, total: cum[cum.length - 1], maxspeed: ms.length ? ms : null, lastIdx: 0, dur: rt.duration, crit: steps.filter(isCritical), camN: null, tollN: null, tag: '' };
+}
+function labelAlts() {
+  const a = S.alts.sort((x, y) => x.dur - y.dur);
+  a.forEach(r => r.tag = '');
+  a[0].tag = 'Fastest';
+  const calm = a.reduce((m, r) => r.crit.length < m.crit.length ? r : m, a[0]);
+  if (calm !== a[0] && calm.dur < a[0].dur * 1.3) calm.tag = 'Easiest';
 }
 async function startRoute(dest, { simulate = false } = {}) {
-  S.dest = dest;
+  S.dest = dest; S.stop = null;
   const from = dest.from || S.pos || [map.getCenter().lat, map.getCenter().lng];
-  toast('Finding the best route…');
-  try { S.route = prepRoute(await fetchRoute(from, [dest.lat, dest.lon])); }
+  toast('Finding routes…');
+  let rts;
+  try { rts = await fetchRoutes([from, [dest.lat, dest.lon]], { alts: true }); }
   catch (e) { toast('Routing failed: ' + e.message); return; }
   hideToast();
+  S.alts = rts.map(prepRoute); labelAlts();
+  S.route = S.alts[0];
   drawRoute(0);
   showPreview(dest, simulate);
-  loadCameras();
+  overview();
+  await loadPOIs();
+  if (!S.nav) renderPreviewCards();
+  computeMissCosts(S.route, 6);
+}
+function selectAlt(i) {
+  if (S.nav || !S.alts[i]) return;
+  S.route = S.alts[i];
+  drawRoute(0); setPOIs(); renderPreviewCards(); renderBrief();
+  computeMissCosts(S.route, 6);
 }
 function drawRoute(along) {
   const r = S.route;
   setData('rem', along ? line(slice(along, r.total)) : line(r.c));
   setData('done', along > 1 ? line(slice(0, along)) : EMPTY);
-  setData('junc', { type: 'FeatureCollection', features: r.steps.map(s => [s, laneInfo(s)]).filter(([, li]) => li && !li.all)
-    .map(([s, li]) => ({ type: 'Feature', properties: { t: laneGroupText(li) }, geometry: { type: 'Point', coordinates: s.maneuver.location } })) });
+  setData('alts', S.nav ? EMPTY : { type: 'FeatureCollection', features: S.alts.map((x, i) => x === r ? null : { ...line(x.c), properties: { i } }).filter(Boolean) });
+  setData('junc', { type: 'FeatureCollection', features: r.crit.map(s => ({ type: 'Feature', properties: { t: critText(s) }, geometry: { type: 'Point', coordinates: s.maneuver.location } })) });
   if (!destMarker) destMarker = new maplibregl.Marker({ element: el(`<svg class="destpin" viewBox="0 0 40 52"><path d="M20 51s17-17.5 17-30A17 17 0 0 0 3 21c0 12.5 17 30 17 30z" fill="#ef4444" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="6.5" fill="#fff"/></svg>`), anchor: 'bottom' });
   destMarker.setLngLat(ll(r.c[r.c.length - 1])).addTo(map);
 }
+function critText(s) {
+  const li = laneInfo(s);
+  if (li && !li.all) return laneGroupText(li);
+  const sd = sideOf(s.maneuver.modifier);
+  return sd ? `Keep to the ${sd}` : 'Follow the signs';
+}
 function clearRouteDraw() {
-  for (const id of ['done', 'rem', 'junc', 'arrowLine', 'arrowHead']) setData(id, EMPTY);
+  for (const id of ['done', 'rem', 'alts', 'junc', 'arrowLine', 'arrowHead']) setData(id, EMPTY);
   destMarker?.remove(); camMarkers.forEach(m => m.remove()); camMarkers = [];
 }
 function overview(pad) {
   const b = bounds(S.route.c);
-  map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad || { top: 110, bottom: 330, left: 50, right: 80 }, pitch: 0, bearing: 0, duration: 1100 });
+  map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad || { top: 90, bottom: Math.min(innerHeight * .62, $('#bottom').offsetHeight + 30), left: 50, right: 80 }, pitch: 0, bearing: 0, duration: 1100 });
 }
 function showPreview(dest, simulate) {
-  const r = S.route;
-  const laneCount = r.steps.filter(s => { const li = laneInfo(s); return li && !li.all; }).length;
   $('#search').classList.add('hide');
   const b = $('#bottom'); b.classList.remove('hide');
   b.innerHTML = `<div class="grab"></div>
-    <div class="dname">${esc(dest.name)}</div>
-    <div class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dest.sub || '')}</div>
-    <div class="row" style="margin-top:10px;align-items:baseline"><span class="eta" style="color:#4ade80">${fmtTime(r.dur)}</span><span class="mut">${fd(r.total)} · arrive ${clock(r.dur)}</span></div>
-    <div class="pills">
-      <span class="pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5"><path d="M6 21V3M12 21v-4M12 13V9M12 5V3M18 21V3"/></svg>${laneCount} lane-guided junction${laneCount === 1 ? '' : 's'}</span>
-      <span class="pill">📷 <span id="camCount">checking…</span></span>
-    </div>
-    <div class="row">
+    <div class="row"><div class="grow"><div class="dname">${esc(dest.name)}</div><div class="mut ell">${esc(dest.sub || '')}</div></div>
+      <button class="btn sq" id="favH" title="Save as Home">🏠</button><button class="btn sq" id="favW" title="Save as Work">💼</button></div>
+    <div class="rcards" id="rcards"></div>
+    <label class="tog"><input type="checkbox" class="sw sm" id="avoidT" ${S.avoidToll ? 'checked' : ''}><span>Avoid Salik / tolls</span></label>
+    <div id="brief"></div>
+    <div class="row" style="margin-top:12px">
       <button class="btn sq red" id="cancelR" aria-label="Cancel">✕</button>
       <button class="btn" id="simR"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>Demo</button>
       <button class="btn pri grow" id="goR"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 2L4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg>Start</button>
@@ -563,38 +648,93 @@ function showPreview(dest, simulate) {
   $('#cancelR').onclick = endNav;
   $('#simR').onclick = () => beginNav(true);
   $('#goR').onclick = () => beginNav(false);
+  $('#favH').onclick = () => saveFav('home', dest);
+  $('#favW').onclick = () => saveFav('work', dest);
+  $('#avoidT').onchange = e => { S.avoidToll = e.target.checked; store.set('avoidToll', S.avoidToll); startRoute(dest); };
+  renderPreviewCards(); renderBrief();
   layoutFloating();
-  overview();
-  if (simulate) setTimeout(() => beginNav(true), 1600);
+  if (simulate) setTimeout(() => { if (!S.nav && S.dest === dest) beginNav(true); }, 1800);
+}
+function renderPreviewCards() {
+  const box = $('#rcards'); if (!box || !S.route) return;
+  const uae = inUAE(S.route.c[0]), rate = salikRate();
+  box.innerHTML = S.alts.map((x, i) => {
+    const toll = x.tollN == null ? '…' : x.tollN ? `${x.tollN} ${uae ? 'Salik' : 'toll'}${uae ? ` · AED ${x.tollN * rate}` : ''}` : 'No tolls';
+    return `<button class="rcard ${x === S.route ? 'on' : ''}" data-a="${i}">
+      <div class="rt">${fmtTime(x.dur)}${x.tag ? `<span class="tag ${x.tag === 'Easiest' ? 'calm' : ''}">${x.tag}</span>` : ''}</div>
+      <div class="mut">${fd(x.total)} · arrive ${clock(x.dur)}</div>
+      <div class="rs"><span>🛣️ ${x.crit.length} tricky</span><span>💳 ${toll}</span><span>📷 ${x.camN ?? '…'}</span></div></button>`;
+  }).join('');
+  box.querySelectorAll('.rcard').forEach(b => b.onclick = () => selectAlt(+b.dataset.a));
+}
+function renderBrief() {
+  const r = S.route, box = $('#brief'); if (!box || !r) return;
+  if (!r.crit.length) { box.innerHTML = '<div class="mut" style="margin:10px 2px">No tricky junctions on this route. Easy drive!</div>'; return; }
+  box.innerHTML = `<div class="sec2">Lane briefing · ${r.crit.length} tricky junction${r.crit.length === 1 ? '' : 's'} · tap to preview</div><div class="brief">${r.crit.map((s, k) => {
+    const li = laneInfo(s), sd = sideOf(s.maneuver.modifier);
+    const mini = li ? li.lanes.map((_, i) => `<i class="${li.valid.includes(i) && !li.all ? 'v' : ''}"></i>`).join('') : `<i class="${sd === 'left' ? 'v' : ''}"></i><i></i><i class="${sd === 'right' ? 'v' : ''}"></i>`;
+    const miss = s._miss >= 90 ? ` · <span class="missc">miss it +${Math.round(s._miss / 60)} min</span>` : '';
+    return `<button class="bi" data-k="${k}"><svg viewBox="0 0 40 40" width="26" height="26">${maneuverIcon(s)}</svg>
+      <span class="grow"><b>${esc(instr(s))}</b><small>${esc(critText(s))} · at ${fd(s._along)}${miss}</small></span><span class="mini-l">${mini}</span></button>`;
+  }).join('')}</div>`;
+  box.querySelectorAll('.bi').forEach(b => b.onclick = () => {
+    const s = r.crit[+b.dataset.k];
+    map.flyTo({ center: s.maneuver.location, zoom: 17.3, pitch: 62, bearing: s.maneuver.bearing_before || 0, padding: { top: 0, bottom: $('#bottom').offsetHeight, left: 0, right: 0 }, duration: 1500 });
+  });
+}
+async function missCost(r, s) { // how much longer the trip gets if you miss this junction
+  if (s._miss !== undefined || s._busy) return;
+  s._busy = true;
+  const bb = s.maneuver.bearing_before ?? 0;
+  const p = offsetM([s.maneuver.location[1], s.maneuver.location[0]], bb, 250);
+  const remain = r.steps.slice(r.steps.indexOf(s)).reduce((a, x) => a + (x.duration || 0), 0);
+  const dest = r.steps[r.steps.length - 1].maneuver.location;
+  try {
+    const j = await (await fetch(`${CFG.osrm}${p[1].toFixed(6)},${p[0].toFixed(6)};${dest[0]},${dest[1]}?overview=false&continue_straight=true&bearings=${Math.round(bb)},40;`)).json();
+    s._miss = j.code === 'Ok' ? Math.max(0, j.routes[0].duration + 12 - remain) : null;
+  } catch { s._miss = null; }
+  s._busy = false;
+}
+async function computeMissCosts(r, n) {
+  for (const s of r.crit.slice(0, n)) { await missCost(r, s); if (!S.nav && S.route === r) renderBrief(); }
+}
+function saveFav(k, d) {
+  S[k] = { lat: d.lat, lon: d.lon, name: k === 'home' ? 'Home' : 'Work', sub: d.name };
+  store.set(k, S[k]); renderCats();
+  toast(k === 'home' ? '🏠 Saved as Home' : '💼 Saved as Work');
 }
 
-/* ---------------- speed cameras (OSM) ---------------- */
-async function loadCameras() {
-  if (!S.route) return;
-  const b = bounds(S.route.c), p = .01;
+/* ---------------- speed cameras + Salik gates (OSM) ---------------- */
+const isToll = p => p.tags.highway === 'toll_gantry' || p.tags.barrier === 'toll_booth';
+async function loadPOIs() {
+  const b = bounds(S.alts.flatMap(r => r.c)), p = .01;
   const bb = `${b[1] - p},${b[0] - p},${b[3] + p},${b[2] + p}`;
-  const q = `[out:json][timeout:25];(node["highway"="speed_camera"](${bb});node["enforcement"~"maxspeed|traffic_signals|average_speed"](${bb});relation["enforcement"="maxspeed"](${bb}););out center tags;`;
-  try {
-    const r = await fetch(CFG.overpass, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-    const j = await r.json();
-    setCameras(j.elements.map(e => ({ id: 'osm' + e.id, lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, tags: e.tags || {} })).filter(p => p.lat));
-  } catch { setCameras([]); const e = $('#camCount'); if (e) e.textContent = 'camera data offline'; }
+  const q = `[out:json][timeout:25];(node["highway"="speed_camera"](${bb});node["enforcement"~"maxspeed|traffic_signals|average_speed"](${bb});relation["enforcement"="maxspeed"](${bb});node["highway"="toll_gantry"](${bb});way["highway"="toll_gantry"](${bb});node["barrier"="toll_booth"](${bb}););out tags center;`;
+  let els = [];
+  try { const r = await fetch(CFG.overpass, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); els = (await r.json()).elements || []; } catch { }
+  const pts = els.map(e => ({ id: 'osm' + e.id, lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, tags: e.tags || {} })).filter(p => p.lat);
+  S.camPts = pts.filter(p => !isToll(p)); S.tollPts = pts.filter(isToll);
+  for (const r of S.alts) { r.camN = countOn(r, allCams()); r.tollN = countOn(r, S.tollPts); }
+  setPOIs();
 }
-function setCameras(pts) {
-  const user = S.reports.filter(r => r.type === 'camera').map(r => ({ id: r.id, lat: r.lat, lon: r.lon, tags: { maxspeed: r.limit }, user: true }));
-  camMarkers.forEach(m => m.remove()); camMarkers = []; S.cams = [];
-  for (const p of [...pts, ...user]) {
-    const a = alongRoute([p.lat, p.lon]), on = a && a.d < 40;
-    p.along = on ? a.along : null;
-    S.cams.push(p);
-    const lim = p.tags.maxspeed ? `<br>Limit <b>${esc(p.tags.maxspeed)}</b>` : '';
-    camMarkers.push(new maplibregl.Marker({ element: badge('cam', '📷', !on) }).setLngLat([p.lon, p.lat])
-      .setPopup(new maplibregl.Popup({ offset: 20 }).setHTML(`<b>Speed camera</b>${lim}${p.user ? '<br><small>Reported by you</small>' : ''}`)).addTo(map));
-  }
-  const e = $('#camCount'); if (e) { const n = S.cams.filter(c => c.along != null).length; e.textContent = `${n} speed camera${n === 1 ? '' : 's'}`; }
+function allCams() { return [...(S.camPts || []), ...S.reports.filter(r => r.type === 'camera').map(r => ({ id: r.id, lat: r.lat, lon: r.lon, tags: { maxspeed: r.limit }, user: true }))]; }
+const countOn = (r, pts) => pts.filter(p => { const a = alongRoute([p.lat, p.lon], r); return a && a.d < 40; }).length;
+function setPOIs() {
+  camMarkers.forEach(m => m.remove()); camMarkers = []; S.cams = []; S.tolls = [];
+  if (!S.route) return;
+  const put = (list, out, cls, icon, label) => {
+    for (const p0 of list) {
+      const p = { ...p0 }, a = alongRoute([p.lat, p.lon]), on = a && a.d < 40;
+      p.along = on ? a.along : null; out.push(p);
+      camMarkers.push(new maplibregl.Marker({ element: badge(cls, icon, !on) }).setLngLat([p.lon, p.lat])
+        .setPopup(new maplibregl.Popup({ offset: 20 }).setHTML(label(p))).addTo(map));
+    }
+  };
+  put(allCams(), S.cams, 'cam', '📷', p => `<b>Speed camera</b>${p.tags.maxspeed ? `<br>Limit <b>${esc(p.tags.maxspeed)}</b>` : ''}${p.user ? '<br><small>Reported by you</small>' : ''}`);
+  put(S.tollPts || [], S.tolls, 'toll', '💳', p => `<b>${inUAE([p.lat, p.lon]) ? 'Salik gate' : 'Toll'}</b>${p.tags.name ? '<br>' + esc(p.tags.name) : ''}`);
 }
-function alongRoute(p) {
-  const r = S.route; if (!r) return null;
+function alongRoute(p, r = S.route) {
+  if (!r) return null;
   let best = null;
   for (let i = 0; i < r.c.length - 1; i++) {
     if (Math.abs(r.c[i][0] - p[0]) > .02 && Math.abs(r.c[i + 1][0] - p[0]) > .02) continue;
@@ -619,13 +759,13 @@ function drawReports() {
       .setPopup(new maplibregl.Popup({ offset: 20 }).setHTML(`<b>${RTYPES[r.type].n}</b><br><span style="color:#93a0b8">reported ${ago} min ago</span><br><button class="btn" style="height:36px;margin-top:8px;font-size:13px" onclick="removeReport('${r.id}')">Not there anymore</button>`)).addTo(map));
   }
 }
-window.removeReport = id => { S.reports = S.reports.filter(r => r.id !== id); store.set('reports', S.reports); drawReports(); if (S.route) loadCameras(); document.querySelectorAll('.maplibregl-popup').forEach(p => p.remove()); };
+window.removeReport = id => { S.reports = S.reports.filter(r => r.id !== id); store.set('reports', S.reports); drawReports(); if (S.route) setPOIs(); document.querySelectorAll('.maplibregl-popup').forEach(p => p.remove()); };
 function addReport(type) {
   const p = S.pos || [map.getCenter().lat, map.getCenter().lng];
   const rep = { id: 'r' + Date.now(), type, lat: p[0], lon: p[1], t: Date.now() };
   if (type === 'camera' && S.limit) rep.limit = S.limit;
   S.reports.push(rep); store.set('reports', S.reports);
-  drawReports(); if (type === 'camera' && S.route) loadCameras();
+  drawReports(); if (type === 'camera' && S.route) setPOIs();
   closeSheet(); toast(`${RTYPES[type].i}  ${RTYPES[type].n} reported. Thanks!`);
 }
 $('#repBtn').onclick = () => {
@@ -643,14 +783,19 @@ $('#styleBtn').onclick = () => {
   $('#s3d').onchange = e => { S.view3d = e.target.checked; store.set('view3d', S.view3d); if (S.nav && S.pos) navCam(S.pos, true); };
 };
 $('#setBtn').onclick = () => {
-  openSheet(`<div class="grab"></div><div class="h2">Settings</div>
+  const st = S.stats;
+  openSheet(`<div class="grab"></div><div class="h2">Your driving</div>
+    <div class="stats"><div><b>${st.nailed}</b><small>tricky junctions nailed</small></div><div><b>${Math.round(st.saved / 60)}</b><small>minutes saved</small></div><div><b>${st.best}</b><small>best streak</small></div></div>
+    <div class="h2" style="margin-top:14px">Settings</div>
+    <label class="set"><span>Avoid Salik / tolls<small>Prefer routes without toll gates</small></span><input type="checkbox" class="sw" id="sToll" ${S.avoidToll ? 'checked' : ''}></label>
     <label class="set"><span>Voice guidance<small>Spoken turn and lane instructions</small></span><input type="checkbox" class="sw" id="sVoice" ${S.voice ? 'checked' : ''}></label>
     <label class="set"><span>GPS lane detection (beta)<small>Guesses your lane from GPS when the signal is very precise. Phone GPS is often off by 5 m, so tapping your lane is more reliable.</small></span><input type="checkbox" class="sw" id="sGps" ${S.gpsLane ? 'checked' : ''}></label>
-    <label class="set"><span>Clear my reports & recents</span><button class="btn red" style="height:40px" id="sClr">Clear</button></label>
+    <label class="set"><span>Clear reports, recents & stats</span><button class="btn red" style="height:40px" id="sClr">Clear</button></label>
     <div class="mut" style="margin-top:12px;font-size:12px">Map data © OpenStreetMap contributors · Routing OSRM · Imagery © Esri</div>`);
+  $('#sToll').onchange = e => { S.avoidToll = e.target.checked; store.set('avoidToll', S.avoidToll); };
   $('#sVoice').onchange = e => { S.voice = e.target.checked; store.set('voice', S.voice); updMute(); };
   $('#sGps').onchange = e => { S.gpsLane = e.target.checked; store.set('gpsLane', S.gpsLane); };
-  $('#sClr').onclick = () => { S.reports = []; S.recent = []; store.set('reports', []); store.set('recent', []); drawReports(); toast('Cleared'); };
+  $('#sClr').onclick = () => { S.reports = []; S.recent = []; S.stats = { nailed: 0, missed: 0, saved: 0, streak: 0, best: 0, km: 0 }; ['reports', 'recent'].forEach(k => store.set(k, [])); store.set('stats', S.stats); drawReports(); renderCats(); toast('Cleared'); };
 };
 function openSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList.remove('hide'); }
 window.closeSheet = () => $('#sheet').classList.add('hide');
@@ -710,6 +855,8 @@ function beginNav(simulate) {
   if (!S.route) return;
   S.nav = true; S.follow = true; S.spoken = {}; S.alerted = new Set(); S.offCount = 0; S.active = null;
   S.userLane = null; S.laneSrc = null; S.laneSideHint = null; S.route.lastIdx = 0; lastStepIdx = -1;
+  S.trip = { nailed: 0, missed: 0, saved: 0 }; S.pendingJ = null;
+  drawRoute(0);
   $('#banner').classList.remove('hide'); $('#search').classList.add('hide');
   if (simulate) startSim(); else stopSim();
   renderBottom();
@@ -718,7 +865,8 @@ function beginNav(simulate) {
 }
 function endNav() {
   stopSim();
-  S.nav = false; S.route = null; S.dest = null; S.active = null;
+  S.nav = false; S.route = null; S.dest = null; S.active = null; S.alts = []; S.stop = null;
+  $('#hud').classList.add('hide');
   clearRouteDraw();
   for (const id of ['#banner', '#bottom', '#alert', '#limit', '#recenter']) $(id).classList.add('hide');
   $('#search').classList.remove('hide');
@@ -731,14 +879,16 @@ function renderBottom(remain, remainT) {
   remain = remain ?? r.total; remainT = remainT ?? r.dur;
   const b = $('#bottom'); b.classList.remove('hide');
   const pct = Math.round(100 * (1 - remain / r.total));
-  b.innerHTML = `<div class="row">
+  b.innerHTML = `<div class="row navrow">
       <div class="grow"><div class="eta" style="color:#4ade80">${clock(remainT)}</div>
         <div class="mut">${fmtTime(remainT)} · ${fd(remain)}${S.sim ? ' · <span style="color:#a78bfa">DEMO</span>' : ''}</div></div>
       ${S.sim ? `<button class="btn sq" id="simFast" style="font-weight:900">${S.sim.mult}×</button>` : ''}
       <button class="btn sq" id="ovBtn" aria-label="Overview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2.2" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
+      <button class="btn sq" id="moreBtn" aria-label="More" style="font-size:22px;font-weight:900">⋯</button>
       <button class="btn red" id="endN">End</button></div>
     <div class="prog"><i style="width:${pct}%"></i></div>`;
   $('#endN').onclick = endNav;
+  $('#moreBtn').onclick = navMore;
   $('#ovBtn').onclick = () => { S.follow = false; $('#recenter').classList.remove('hide'); overview({ top: $('#banner').offsetHeight + 40, bottom: 200, left: 50, right: 80 }); };
   if (S.sim) $('#simFast').onclick = () => { S.sim.mult = S.sim.mult >= 4 ? 1 : S.sim.mult * 2; renderBottom(remain, remainT); };
   layoutFloating();
@@ -748,6 +898,7 @@ function layoutFloating() {
   const v = `calc(${bh + 14}px + ${bh ? '0px' : 'var(--sb)'})`;
   $('#speedo').style.bottom = v; $('#fabs').style.bottom = v;
   $('#locate').classList.toggle('hide', S.nav);
+  $('#speedo').classList.toggle('hide', !S.nav);
   $('#styleBtn').classList.toggle('hide', S.nav && innerHeight < 760);
 }
 addEventListener('resize', layoutFloating);
@@ -806,12 +957,15 @@ function onPosition(p, speed, heading, acc) {
   if (S.offCount >= 3 && Date.now() - S.lastReroute > 10000 && !S.sim) { reroute(); return; }
 
   const along = sn.along, steps = r.steps;
+  if (!S.sim && S._along != null && along > S._along) S.stats.km += (along - S._along) / 1000;
+  S._along = along;
   let si = steps.findIndex(s => s._along > along + 5);
   if (si < 0) si = steps.length - 1;
   const next = steps[si], distTo = Math.max(0, next._along - along);
   S._distTo = distTo;
 
   if (si !== lastStepIdx) {
+    if (lastStepIdx >= 0 && si > lastStepIdx && isCritical(steps[lastStepIdx])) { if (S.pendingJ) junctionResult(true); S.pendingJ = { t: Date.now(), s: steps[lastStepIdx] }; }
     if (lastStepIdx >= 0 && S.userLane != null) {
       const pli = laneInfo(steps[lastStepIdx]);
       if (pli) { const side = sideOf(steps[lastStepIdx].maneuver.modifier) || 'left'; S.laneSideHint = { side, k: side === 'right' ? pli.n - 1 - S.userLane : S.userLane }; }
@@ -828,6 +982,8 @@ function onPosition(p, speed, heading, acc) {
   }
   if (S.laneSrc === 'tap' && Date.now() - S._tapT > 45000) S.laneSrc = 'assumed';
 
+  if (S.pendingJ && Date.now() - S.pendingJ.t > (S.sim ? 3000 / S.sim.mult : 15000) && S.offCount === 0) junctionResult(true);
+  if (isCritical(next) && distTo < 5000) missCost(r, next);
   renderBanner(next, steps[si + 1], distTo, li);
   drawManeuverArrow(next, distTo);
   speakLogic(si, next, distTo, li, kmh);
@@ -838,16 +994,36 @@ function onPosition(p, speed, heading, acc) {
   const remain = Math.max(0, r.total - along), remainT = r.dur * (remain / r.total);
   if (!S._lastBottom || Date.now() - S._lastBottom > 3000) { renderBottom(remain, remainT); S._lastBottom = Date.now(); }
 
-  if (next.maneuver.type === 'arrive' && distTo < 25) arrived();
+  if (next.maneuver.type === 'arrive' && distTo < 25) {
+    if (next._final) arrived();
+    else if (S.stop) { say(`You've reached ${S.stop.name}.`, true); toast(`📍 Reached ${S.stop.name}`); S.stop = null; }
+  }
 }
 function arrived() {
+  const wasSim = !!S.sim, t = S.trip;
+  if (S.pendingJ) junctionResult(true);
   S.nav = false; stopSim();
   say('You have arrived at your destination.', true);
-  const name = S.dest?.name || 'your destination';
-  openSheet(`<div class="grab"></div><div style="text-align:center;padding:10px 0 4px">
-    <div style="font-size:54px">🏁</div><div class="h2" style="margin-top:6px">You've arrived</div><div class="mut" style="margin-top:4px">${esc(name)}</div>
-    <button class="btn pri" style="width:100%;margin-top:18px" onclick="closeSheet()">Done</button></div>`);
+  if (!wasSim && S.pos) { S.parked = { lat: S.pos[0], lon: S.pos[1], t: Date.now() }; store.set('parked', S.parked); drawParked(); }
+  store.set('stats', S.stats);
+  const tot = t.nailed + t.missed;
+  openSheet(`<div class="grab"></div><div style="text-align:center;padding:6px 0 4px">
+    <div style="font-size:54px">🏁</div><div class="h2" style="margin-top:6px">You've arrived</div><div class="mut" style="margin-top:4px">${esc(S.dest?.name || '')}</div>
+    ${tot ? `<div class="stats"><div><b>${t.nailed}/${tot}</b><small>junctions nailed</small></div><div><b>${Math.round(t.saved / 60)}</b><small>min saved</small></div><div><b>${wasSim ? t.nailed : S.stats.streak}</b><small>streak</small></div></div>` : ''}
+    ${!wasSim ? '<div class="mut" style="margin-top:8px">🚗 We saved where you parked</div>' : ''}
+    <button class="btn pri" style="width:100%;margin-top:16px" onclick="closeSheet()">Done</button></div>`);
   endNav();
+}
+function junctionResult(ok) {
+  const s = S.pendingJ?.s; S.pendingJ = null; if (!s) return;
+  const st = S.stats, t = S.trip, saved = s._miss || 0;
+  if (ok) {
+    t.nailed++; t.saved += saved;
+    if (!S.sim) { st.nailed++; st.streak++; st.best = Math.max(st.best, st.streak); st.saved += saved; }
+    const streak = S.sim ? t.nailed : st.streak;
+    toast(`🎯 Nailed it${saved >= 90 ? ` · saved you ~${Math.round(saved / 60)} min` : ''}${streak > 1 ? ` · ${streak} in a row` : ''}`);
+  } else { t.missed++; if (!S.sim) { st.missed++; st.streak = 0; } }
+  if (!S.sim) store.set('stats', st);
 }
 
 function drawManeuverArrow(step, distTo) {
@@ -873,7 +1049,15 @@ function renderBanner(step, after, distTo, li) {
   if (step.exits) chips.push(`<span class="chip exit">EXIT ${esc(step.exits.split(';')[0])}</span>`);
   if (step.ref && !txt.includes(step.ref)) chips.push(`<span class="chip sign">${esc(step.ref.split(';')[0])}</span>`);
   if (tw && !txt.includes(tw)) chips.push(`<span class="chip">→ ${esc(tw)}</span>`);
+  if (step._miss >= 90) chips.push(`<span class="chip miss">Miss it: +${Math.round(step._miss / 60)} min</span>`);
   $('#mSub').innerHTML = chips.join('');
+  if (!$('#hud').classList.contains('hide')) {
+    $('#hIcon').innerHTML = maneuverIcon(step, '#6dffa6');
+    $('#hDist').textContent = fd(distTo); $('#hText').textContent = txt;
+    const ha = li && distTo < 3000 ? laneAdvice(li) : null;
+    $('#hLane').textContent = ha ? (ha.moves ? ha.say.replace('.', '') : ha.moves === 0 ? '✓ Correct lane' : laneGroupText(li)) : '';
+    $('#hSpd').textContent = Math.round(S.speed * 3.6) + ' km/h' + (S.limit ? '  ·  limit ' + S.limit : '');
+  }
 
   const box = $('#lanesBox');
   if (li && distTo < 3000) {
@@ -925,11 +1109,12 @@ function speakLogic(si, step, d, li, kmh) {
     const m = marks[k];
     if (d <= m && !sp[k] && (stepLen > m * 1.15 || k === marks.length - 1)) {
       for (let j = 0; j <= k; j++) sp[j] = true;
-      if (step.maneuver.type === 'arrive') { if (k < marks.length - 1) say(`Your destination is in ${spokenDist(d)}.`); return; }
+      if (step.maneuver.type === 'arrive') { if (k < marks.length - 1) say(`${step._final ? 'Your destination' : S.stop?.name || 'Your stop'} is in ${spokenDist(d)}.`); return; }
       let txt = (k === marks.length - 1 ? 'Now, ' : `In ${spokenDist(d)}, `) + lowerFirst(instr(step)) + '.';
       const adv = laneAdvice(li);
       if (adv && !li.all) txt += ' ' + (adv.moves ? laneGroupText(li) + '. ' + adv.say : adv.moves === 0 ? 'Stay in your lane.' : adv.say);
       else if (!li && ['off ramp', 'fork'].includes(step.maneuver.type) && sideOf(step.maneuver.modifier) && k < marks.length - 1) txt += ` Get into the ${sideOf(step.maneuver.modifier)} lane.`;
+      if (step._miss >= 120 && k < marks.length - 1) txt += ` Missing it adds about ${Math.round(step._miss / 60)} minutes.`;
       say(txt, true);
       return;
     }
@@ -951,6 +1136,16 @@ function hazardAlerts(along) {
       beep(); say(`Speed camera ahead${lim ? ', limit ' + String(lim).replace(/\D+/g, '') : ''}.`);
     }
   }
+  for (const g of S.tolls || []) {
+    if (g.along == null) continue;
+    const ahead = g.along - along;
+    if (ahead > 0 && ahead < 500 && !S.alerted.has(g.id)) {
+      S.alerted.add(g.id);
+      const uae = inUAE(S.pos), rate = salikRate();
+      showAlert('toll', '💳', g.along, uae ? `Salik gate · ${rate ? 'AED ' + rate : 'free right now'}` : 'Toll gate');
+      say(uae ? 'Salik gate ahead.' : 'Toll gate ahead.');
+    }
+  }
   for (const rp of S.reports) {
     if (rp.type === 'camera') continue;
     if (rp._rt !== S.route) { const a = alongRoute([rp.lat, rp.lon]); rp._rt = S.route; rp._along = a && a.d < 50 ? a.along : null; }
@@ -965,13 +1160,111 @@ function hazardAlerts(along) {
   }
 }
 
-async function reroute() {
+async function reroute(msg = 'Rerouting.', planned = false) {
   S.lastReroute = Date.now(); S.offCount = 0;
-  toast('Rerouting…'); say('Rerouting.', true);
+  if (S.pendingJ && !planned) junctionResult(false);
+  toast(msg.replace('.', '…')); say(msg, true);
+  const pts = [S.pos, ...(S.stop ? [[S.stop.lat, S.stop.lon]] : []), [S.dest.lat, S.dest.lon]];
   try {
-    S.route = prepRoute(await fetchRoute(S.pos, [S.dest.lat, S.dest.lon])); S.spoken = {}; lastStepIdx = -1;
-    drawRoute(0); setCameras(S.cams);
+    const rts = await fetchRoutes(pts);
+    S.route = prepRoute(rts[0]); S.alts = [S.route]; S.spoken = {}; lastStepIdx = -1; S._along = 0;
+    if (S.sim) S.sim.along = 0;
+    drawRoute(0); setPOIs();
   } catch { toast('Could not reroute. Check your connection'); }
+}
+
+/* ---------------- places along the route ---------------- */
+const CATS = {
+  fuel: { i: '⛽', n: 'Petrol', c: '#16a34a', q: '["amenity"="fuel"]' },
+  ev: { i: '⚡', n: 'EV charging', c: '#0891b2', q: '["amenity"="charging_station"]' },
+  coffee: { i: '☕', n: 'Coffee', c: '#92400e', q: '["amenity"="cafe"]' },
+  food: { i: '🍔', n: 'Food', c: '#ea580c', q: '["amenity"~"^(fast_food|restaurant)$"]' },
+  parking: { i: '🅿️', n: 'Parking', c: '#2563eb', q: '["amenity"="parking"]' },
+  mosque: { i: '🕌', n: 'Mosque', c: '#0f766e', q: '["amenity"="place_of_worship"]["religion"="muslim"]' }
+};
+async function poiSearch(k) {
+  const v = CATS[k], onRoute = S.nav && S.route;
+  openSheet(`<div class="grab"></div><div class="h2">${v.i} ${v.n} ${onRoute ? 'on your route' : 'nearby'}</div><div id="poiList" class="mut" style="padding:18px 2px">Searching…</div>`);
+  let area;
+  const here = S.pos || [map.getCenter().lat, map.getCenter().lng];
+  if (onRoute) {
+    const a0 = S._along || 0, pts = [];
+    for (let d = a0; d < Math.min(S.route.total, a0 + 30000); d += 700) pts.push(pointAt(d).p);
+    pts.push(pointAt(Math.min(S.route.total, a0 + 30000)).p);
+    area = `around:600,${pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(',')}`;
+  } else area = `around:3500,${here[0].toFixed(5)},${here[1].toFixed(5)}`;
+  try {
+    const q = `[out:json][timeout:20];nwr${v.q}(${area});out tags center 80;`;
+    const j = await (await fetch(CFG.overpass, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })).json();
+    let items = (j.elements || []).map(e => ({ lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, name: e.tags?.name || e.tags?.brand || v.n,
+      sub: [e.tags?.brand && e.tags.brand !== e.tags.name ? e.tags.brand : '', e.tags?.['addr:street'] || ''].filter(Boolean).join(' · ') })).filter(x => x.lat);
+    if (onRoute) {
+      items.forEach(x => { const a = alongRoute([x.lat, x.lon]); x.ahead = a ? a.along - (S._along || 0) : -1; x.off = a ? a.d : 1e9; });
+      items = items.filter(x => x.ahead > 80).sort((a, b) => a.ahead - b.ahead);
+    } else { items.forEach(x => x.dist = hav(here, [x.lat, x.lon])); items.sort((a, b) => a.dist - b.dist); }
+    items = items.slice(0, 15);
+    const box = $('#poiList'); if (!box) return;
+    box.className = 'brief'; box.style.cssText = 'max-height:55vh;margin-top:12px';
+    box.innerHTML = items.length ? items.map((x, i) => `<button class="bi" data-i="${i}"><span class="ri" style="background:${v.c};width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none">${v.i}</span>
+      <span class="grow" style="min-width:0"><b class="ell">${esc(x.name)}</b><small>${onRoute ? `${fd(x.ahead)} ahead · ${x.off < 60 ? 'right on your route' : fd(x.off) + ' off route'}` : fd(x.dist)}${x.sub ? ' · ' + esc(x.sub) : ''}</small></span>
+      <span class="tag" style="background:${onRoute ? '#16a34a' : '#1d4ed8'}">${onRoute ? 'Add stop' : 'Go'}</span></button>`).join('')
+      : `<div style="padding:16px" class="mut">Nothing found ${onRoute ? 'in the next 30 km' : 'nearby'}.</div>`;
+    box.querySelectorAll('.bi').forEach(b => b.onclick = () => { const x = items[+b.dataset.i]; closeSheet(); if (onRoute) addStop(x); else chooseDest({ lat: x.lat, lon: x.lon, name: x.name, sub: x.sub || v.n }); });
+  } catch { const box = $('#poiList'); if (box) box.textContent = 'Search failed. Check your connection.'; }
+}
+function addStop(x) { S.stop = { lat: x.lat, lon: x.lon, name: x.name }; reroute(`Adding a stop at ${x.name}.`, true); }
+async function shareETA() {
+  const r = S.route, d = S.dest; if (!r || !d) return;
+  const remain = Math.max(0, r.total - (S._along || 0)), t = r.dur * remain / r.total;
+  const text = `I'm on my way to ${d.name}, arriving around ${clock(t)} (${fmtTime(t)} away). Sent from LanePilot`;
+  const url = `https://www.openstreetmap.org/?mlat=${d.lat.toFixed(5)}&mlon=${d.lon.toFixed(5)}#map=16/${d.lat.toFixed(5)}/${d.lon.toFixed(5)}`;
+  try {
+    if (navigator.share) await navigator.share({ text, url });
+    else { await navigator.clipboard.writeText(text + ' ' + url); toast('Copied. Paste it in WhatsApp'); }
+  } catch { }
+}
+function navMore() {
+  openSheet(`<div class="grab"></div><div class="h2">Find on your route</div>
+    <div class="grid">${Object.entries(CATS).map(([k, v]) => `<button class="rep" data-c="${k}"><i style="background:${v.c}">${v.i}</i>${v.n}</button>`).join('')}</div>
+    <div class="acts"><button class="btn" id="mShare">📤 Share ETA</button><button class="btn" id="mHud">🪞 HUD mode</button></div>
+    ${S.stop ? `<button class="btn red" style="width:100%;margin-top:10px" id="mStop">Remove stop: ${esc(S.stop.name)}</button>` : ''}
+    <label class="set"><span>Avoid Salik / tolls<small>Reroutes right away</small></span><input type="checkbox" class="sw" id="mToll" ${S.avoidToll ? 'checked' : ''}></label>`);
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => poiSearch(b.dataset.c));
+  $('#mShare').onclick = () => { closeSheet(); shareETA(); };
+  $('#mHud').onclick = () => { closeSheet(); $('#hud').classList.remove('hide'); try { document.documentElement.requestFullscreen?.(); } catch { } if (S.pos) onPosition(S.pos, S.speed, S.heading, S.acc); };
+  if ($('#mStop')) $('#mStop').onclick = () => { closeSheet(); S.stop = null; reroute('Stop removed.', true); };
+  $('#mToll').onchange = e => { S.avoidToll = e.target.checked; store.set('avoidToll', S.avoidToll); closeSheet(); reroute(S.avoidToll ? 'Avoiding tolls.' : 'Allowing tolls.', true); };
+}
+$('#hudExit').onclick = () => { $('#hud').classList.add('hide'); try { document.fullscreenElement && document.exitFullscreen(); } catch { } };
+$('#hudMirror').onclick = () => { $('#hud').classList.toggle('mirror'); };
+
+/* ---------------- home / work / parked car chips ---------------- */
+let parkedMarker = null;
+function drawParked() {
+  parkedMarker?.remove(); parkedMarker = null;
+  if (!S.parked) return;
+  const ago = Math.round((Date.now() - S.parked.t) / 60000);
+  parkedMarker = new maplibregl.Marker({ element: badge('car', '🚗') }).setLngLat([S.parked.lon, S.parked.lat])
+    .setPopup(new maplibregl.Popup({ offset: 20 }).setHTML(`<b>Your car</b><br><span style="color:#93a0b8">parked ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'} ago</span><br><button class="btn" style="height:36px;margin-top:8px;font-size:13px" onclick="clearParked()">Clear</button>`)).addTo(map);
+  renderCats();
+}
+window.clearParked = () => { S.parked = null; store.set('parked', null); drawParked(); renderCats(); document.querySelectorAll('.maplibregl-popup').forEach(p => p.remove()); };
+function renderCats() {
+  const st = S.stats, chips = [];
+  if (st.saved >= 60) chips.push(`<button class="cat glass saved" data-x="stats">🎯 ${Math.round(st.saved / 60)} min saved</button>`);
+  chips.push(`<button class="cat glass" data-x="home">🏠 ${S.home ? 'Home' : 'Set home'}</button>`);
+  chips.push(`<button class="cat glass" data-x="work">💼 ${S.work ? 'Work' : 'Set work'}</button>`);
+  if (S.parked) chips.push(`<button class="cat glass" data-x="car">🚗 My car</button>`);
+  for (const [k, v] of Object.entries(CATS)) chips.push(`<button class="cat glass" data-c="${k}">${v.i} ${v.n}</button>`);
+  $('#cats').innerHTML = chips.join('');
+  $('#cats').querySelectorAll('[data-c]').forEach(b => b.onclick = () => poiSearch(b.dataset.c));
+  $('#cats').querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+    const x = b.dataset.x;
+    if (x === 'stats') return $('#setBtn').click();
+    if (x === 'car') return map.flyTo({ center: [S.parked.lon, S.parked.lat], zoom: 17.5, duration: 1200 });
+    if (S[x]) chooseDest(S[x]);
+    else { toast(`Search for your ${x === 'home' ? 'home' : 'work'}, then tap ${x === 'home' ? '🏠' : '💼'} on the route screen`); $('#q').focus(); }
+  });
 }
 
 /* ---------------- GPS ---------------- */
@@ -1030,8 +1323,8 @@ function showRecents() {
   box.classList.remove('hide');
   box.querySelectorAll('[data-r]').forEach(e => e.onclick = () => chooseDest(S.recent[+e.dataset.r]));
 }
-$('#q').addEventListener('focus', () => { if (!$('#q').value.trim()) showRecents(); $('#demoCard').classList.add('hide'); });
-$('#q').addEventListener('blur', () => setTimeout(() => { if (!$('#q').value.trim()) { $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); } }, 200));
+$('#q').addEventListener('focus', () => { if (!$('#q').value.trim()) showRecents(); $('#demoCard').classList.add('hide'); $('#cats').classList.add('hide'); });
+$('#q').addEventListener('blur', () => setTimeout(() => { if (!$('#q').value.trim()) { $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); $('#cats').classList.remove('hide'); } }, 200));
 $('#q').addEventListener('input', e => {
   clearTimeout(qT);
   const v = e.target.value.trim();
@@ -1040,7 +1333,7 @@ $('#q').addEventListener('input', e => {
   qT = setTimeout(() => search(v), 350);
 });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qT); search(e.target.value.trim()); } });
-$('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').classList.add('hide'); $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); };
+$('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').classList.add('hide'); $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); $('#cats').classList.remove('hide'); };
 async function search(v) {
   if (!v) return;
   qCtl?.abort(); qCtl = new AbortController();
@@ -1075,7 +1368,7 @@ $('#demoCard').onclick = () => {
 };
 
 /* ---------------- boot ---------------- */
-pruneReports(); drawReports(); layoutFloating(); startGPS();
+pruneReports(); drawReports(); drawParked(); renderCats(); layoutFloating(); startGPS();
 setInterval(() => { pruneReports(); drawReports(); }, 60000);
 addEventListener('touchend', function u() { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { } }, { once: true });
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { voicePick = undefined; };
