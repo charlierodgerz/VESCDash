@@ -198,6 +198,18 @@ label.set small{display:block;color:var(--mut);font-size:12px;font-weight:500;ma
 #hudBar{display:flex;gap:10px;padding:12px 16px calc(var(--sb) + 12px)}
 #bottom .navrow .btn.sq{width:46px;height:46px}#bottom .navrow .btn.red{height:46px;padding:0 14px}#bottom .navrow .eta{font-size:25px}
 #hudBar .btn{flex:1;background:#111;color:#aaa}
+textarea,.inp{width:100%;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--txt);font:500 16px Inter,sans-serif;padding:12px 14px;outline:none;resize:none}
+textarea:focus,.inp:focus{border-color:var(--acc)}
+select.inp{appearance:none;-webkit-appearance:none}
+.inp+.inp,.slide+.inp{margin-top:10px}
+.vstyles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.vs{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:16px;background:var(--glass2);border:2px solid var(--line)}
+.vs span{grid-row:span 2;font-size:24px}.vs b{font-size:14px}.vs small{color:var(--mut);font-size:11.5px;line-height:1.25}
+.vs.on{border-color:var(--acc);background:rgba(37,99,235,.2)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.3);padding:4px;border-radius:14px}
+.seg button{height:42px;border-radius:11px;font-weight:700;font-size:14px;color:var(--mut)}.seg button.on{background:var(--acc2);color:#fff}
+.slide{display:flex;align-items:center;gap:12px;margin-top:10px;font-weight:600;font-size:14px}.slide span{width:48px}.slide input{flex:1;accent-color:#3b82f6}
+#sheetIn{max-height:88vh;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -790,12 +802,14 @@ $('#setBtn').onclick = () => {
   const st = S.stats;
   openSheet(`<div class="grab"></div><div class="h2">Your driving</div>
     <div class="stats"><div><b>${st.nailed}</b><small>tricky junctions nailed</small></div><div><b>${Math.round(st.saved / 60)}</b><small>minutes saved</small></div><div><b>${st.best}</b><small>best streak</small></div></div>
+    <button class="btn pri" style="width:100%;margin-top:12px" id="sVoiceP">🗣️ Voice & personality · ${STY[S.vp.style].e} ${STY[S.vp.style].n}</button>
     <div class="h2" style="margin-top:14px">Settings</div>
     <label class="set"><span>Avoid Salik / tolls<small>Prefer routes without toll gates</small></span><input type="checkbox" class="sw" id="sToll" ${S.avoidToll ? 'checked' : ''}></label>
     <label class="set"><span>Voice guidance<small>Spoken turn and lane instructions</small></span><input type="checkbox" class="sw" id="sVoice" ${S.voice ? 'checked' : ''}></label>
     <label class="set"><span>GPS lane detection (beta)<small>Guesses your lane from GPS when the signal is very precise. Phone GPS is often off by 5 m, so tapping your lane is more reliable.</small></span><input type="checkbox" class="sw" id="sGps" ${S.gpsLane ? 'checked' : ''}></label>
     <label class="set"><span>Clear reports, recents & stats</span><button class="btn red" style="height:40px" id="sClr">Clear</button></label>
     <div class="mut" style="margin-top:12px;font-size:12px">Map data © OpenStreetMap contributors · Routing OSRM · Imagery © Esri</div>`);
+  $('#sVoiceP').onclick = () => voiceSheet();
   $('#sToll').onchange = e => { S.avoidToll = e.target.checked; store.set('avoidToll', S.avoidToll); };
   $('#sVoice').onchange = e => { S.voice = e.target.checked; store.set('voice', S.voice); updMute(); };
   $('#sGps').onchange = e => { S.gpsLane = e.target.checked; store.set('gpsLane', S.gpsLane); };
@@ -809,20 +823,135 @@ function updMute() {
     ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z" fill="#e5ecf6"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>'
     : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z" fill="#f87171"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
 }
+(() => { let t; const b = $('#muteBtn'); b.addEventListener('pointerdown', () => { t = setTimeout(() => { t = 'done'; voiceSheet(); }, 550); }); b.addEventListener('pointerup', () => { if (t !== 'done') clearTimeout(t); }); b.addEventListener('click', e => { if (t === 'done') { e.stopImmediatePropagation(); t = null; } }, true); })();
 $('#muteBtn').onclick = () => { S.voice = !S.voice; store.set('voice', S.voice); updMute(); toast(S.voice ? 'Voice on' : 'Voice muted'); if (!S.voice) speechSynthesis.cancel(); };
 updMute();
 
+/* ---------------- voice personality ---------------- */
+const VP_DEFAULT = { style: 'calm', verb: 'normal', rate: 1, pitch: 1, voice: '', gender: '', accent: 'en-GB', name: '', nag: true, cams: true, salik: true, reports: true, desc: '' };
+S.vp = Object.assign({}, VP_DEFAULT, store.get('vp', {}));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const nm = (always) => S.vp.name && (always || Math.random() < .4) ? `, ${S.vp.name}` : '';
+const lanes = k => k === 1 ? 'one lane' : `${k} lanes`;
+const STY = {
+  calm: { n: 'Calm', e: '😌', d: 'Clear and relaxed co-pilot',
+    in: d => `In ${d}, `, now: () => 'Now, ', move: (k, dir) => `Move over ${lanes(k)} to the ${dir}.`, ok: () => 'You are in the correct lane.', stay: () => 'Stay in your lane.',
+    cam: l => `Speed camera ahead${l ? ', limit ' + l : ''}.`, salik: r => `Salik gate ahead${r ? `, ${r} dirhams` : ''}.`, report: n => `${n} reported ahead.`,
+    arrive: () => `You have arrived at your destination${nm(1)}.`, reroute: () => 'Rerouting.', miss: m => `Missing it adds about ${m} minutes.`, start: () => S.vp.name ? `Let's go${nm(1)}.` : '' },
+  friendly: { n: 'Friendly', e: '😎', d: 'Like a mate in the passenger seat',
+    in: d => pick([`In ${d}, `, `Coming up in ${d}, `]), now: () => pick(['Okay, now ', 'Right here, ']), move: (k, dir) => `Hop over ${lanes(k)} to the ${dir}${nm()}.`,
+    ok: () => pick([`Nice${nm()}, you're in the right lane.`, 'Perfect, stay where you are.']), stay: () => 'You can stay in this lane.',
+    cam: l => `Heads up, speed camera ahead${l ? `, it's ${l}` : ''}.`, salik: () => 'Heads up, Salik gate coming.', report: n => `Heads up, ${n.toLowerCase()} reported ahead.`,
+    arrive: () => `You made it${nm(1)}! Enjoy.`, reroute: () => 'No worries, finding you a new way.', miss: m => `If you miss it, that's about ${m} extra minutes.`, start: () => `Alright${nm(1)}, let's go.` },
+  hype: { n: 'Hype', e: '🔥', d: 'High energy, celebrates every exit',
+    in: d => `In ${d}, `, now: () => pick(['Now now now! ', 'Right now! ']), move: (k, dir) => `Move ${lanes(k)} ${dir}, let's go!`,
+    ok: () => pick(['Perfect lane, legend!', 'Nailed the lane!', `You're a lane master${nm()}!`]), stay: () => 'Stay right there, champ!',
+    cam: l => `Whoa, speed camera!${l ? ` Keep it under ${l}!` : ''}`, salik: () => 'Salik gate, cha-ching!', report: n => `Watch out, ${n.toLowerCase()} ahead!`,
+    arrive: () => `And we're there! Great drive${nm(1)}!`, reroute: () => 'Plot twist! New route coming up!', miss: m => `Miss it and that's ${m} extra minutes, no way!`, start: () => `Let's roll${nm(1)}!` },
+  instructor: { n: 'Instructor', e: '🎓', d: 'Precise, formal, safety first',
+    in: d => `Attention. In ${d}, `, now: () => 'Execute now: ', move: (k, dir) => `Change ${k} lane${k > 1 ? 's' : ''} to the ${dir}. Check your mirrors and signal.`,
+    ok: () => 'Correct lane. Maintain position.', stay: () => 'Maintain your lane.',
+    cam: l => `Speed enforcement ahead.${l ? ` Limit ${l}.` : ''} Check your speed.`, salik: () => 'Toll gate ahead.', report: n => `${n} reported ahead. Reduce speed.`,
+    arrive: () => 'Destination reached. Park safely.', reroute: () => 'Deviation detected. Recalculating.', miss: m => `Missing this junction costs ${m} minutes.`, start: () => 'Begin route. Drive safely.' },
+  habibi: { n: 'Habibi', e: '🇦🇪', d: 'Dubai style, yalla and mashallah',
+    in: d => `Yalla, in ${d}, `, now: () => 'Now habibi, ', move: (k, dir) => `Move ${lanes(k)} to the ${dir}, shway shway.`,
+    ok: () => pick(['Mashallah, perfect lane.', 'Tamam, you are in the right lane.']), stay: () => 'Stay here habibi.',
+    cam: l => `Khalli balak, speed camera${l ? `, limit ${l}` : ''}.`, salik: r => `Salik gate ahead${r ? `, ${r} dirhams` : ''}.`, report: n => `Khalli balak, ${n.toLowerCase()} ahead.`,
+    arrive: () => `Alhamdulillah, we arrived${nm(1)}!`, reroute: () => 'Mafi mushkila, new route.', miss: m => `If you miss it, ${m} minutes extra, wallah.`, start: () => `Yalla${nm(1)}, bismillah.` }
+};
+const T = () => STY[S.vp.style] || STY.calm;
+function laneSay(adv, li) {
+  if (!adv) return '';
+  if (adv.moves) return T().move(Math.abs(adv.moves), adv.moves > 0 ? 'right' : 'left');
+  if (adv.moves === 0) return T().ok();
+  return laneGroupText(li) + '.';
+}
+const FEMALE = /Samantha|Karen|Serena|Moira|Tessa|Fiona|Victoria|Kate|Female|Zira|Susan|Allison|Ava|Martha|Catherine|Nicky|Stephanie|Libby|Sonia|Natasha|Veena|Hazel/i;
+const MALE = /Daniel|Arthur|Alex\b|Fred|Male|David|Mark|Oliver|Rishi|Aaron|Gordon|Tom\b|Lee\b|Reed|Ryan|Thomas|George|William|Guy/i;
+function englishVoices() { try { return (speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang)); } catch { return []; } }
+function chooseVoice() {
+  const vs = englishVoices(); if (!vs.length) return null;
+  if (S.vp.voice) { const v = vs.find(v => v.voiceURI === S.vp.voice); if (v) return v; }
+  const acc = vs.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(S.vp.accent.toLowerCase()));
+  const pool = acc.length ? acc : vs;
+  const g = S.vp.gender === 'female' ? FEMALE : S.vp.gender === 'male' ? MALE : null;
+  return (g && pool.find(v => g.test(v.name) && !(g === MALE && FEMALE.test(v.name)))) || pool.find(v => /Samantha|Daniel|Google UK English|Serena|Karen/i.test(v.name)) || pool[0];
+}
+function parseDesc(t) {
+  t = ' ' + t.toLowerCase() + ' ';
+  const c = {}, got = [];
+  const styles = [['habibi', /habibi|yalla|arab|khaleeji|emirati|dubai style|local/], ['hype', /hype|excit|energ|funny|\bfun\b|crazy|pumped|hyped/],
+    ['instructor', /strict|instructor|teacher|serious|military|robot|formal|professional/], ['friendly', /friend|chill|casual|\bbro\b|buddy|\bmate\b|warm|relaxed friend/],
+    ['calm', /calm|relax|gentle|normal|soothing/]];
+  for (const [k, re] of styles) if (re.test(t)) { c.style = k; got.push(`${STY[k].e} ${STY[k].n} personality`); break; }
+  if (/short|brief|less talk|minimal|only (the )?important|don'?t talk (so |too )?much|to the point/.test(t)) { c.verb = 'brief'; got.push('✂️ Short & sweet'); }
+  else if (/detail|everything|more info|full instructions|explain/.test(t)) { c.verb = 'normal'; got.push('📋 Full details'); }
+  if (/slow/.test(t)) { c.rate = .85; got.push('🐢 Speaks slower'); } else if (/fast|faster|speed up|quicker/.test(t)) { c.rate = 1.2; got.push('⚡ Speaks faster'); }
+  if (/deep|low voice|lower/.test(t)) { c.pitch = .8; got.push('🎚️ Deeper voice'); } else if (/high pitch|higher|squeak/.test(t)) { c.pitch = 1.25; got.push('🎚️ Higher voice'); }
+  if (/\b(female|woman|girl|lady|her)\b/.test(t)) { c.gender = 'female'; c.voice = ''; got.push('👩 Female voice'); }
+  else if (/\b(male|man|guy|dude|him|boy)\b/.test(t)) { c.gender = 'male'; c.voice = ''; got.push('👨 Male voice'); }
+  const acc = [['en-GB', /brit|\buk\b|english accent|london/, '🇬🇧 British'], ['en-US', /americ|\bus\b|\busa\b/, '🇺🇸 American'], ['en-AU', /austral|aussie/, '🇦🇺 Australian'], ['en-IN', /indian|\bindia\b/, '🇮🇳 Indian'], ['en-IE', /irish/, '🇮🇪 Irish'], ['en-ZA', /south africa/, '🇿🇦 South African']];
+  for (const [k, re, l] of acc) if (re.test(t)) { c.accent = k; c.voice = ''; got.push(l + ' accent'); break; }
+  const m = t.match(/(?:call me|my name is|i'?m called|name'?s)\s+([a-z][a-z'-]{1,20})/);
+  if (m && !/not|nothing|anything/.test(m[1])) { c.name = m[1][0].toUpperCase() + m[1].slice(1); got.push(`🙋 Calls you ${c.name}`); }
+  if (/(don'?t|do not|no|stop|never|less)\s+(\w+\s+){0,2}(nag|repeat|keep repeating|reminders?|remind)/.test(t)) { c.nag = false; got.push('🤫 No repeat lane reminders'); }
+  else if (/remind me|keep reminding|nag me|repeat/.test(t)) { c.nag = true; got.push('🔁 Repeats lane reminders'); }
+  if (/(no|don'?t|do not|without|stop|skip|never)\s+(\w+\s+){0,4}camera/.test(t)) { c.cams = false; got.push('📷 Camera alerts off'); }
+  if (/(no|don'?t|do not|without|stop|skip|never)\s+(\w+\s+){0,4}(salik|toll)/.test(t)) { c.salik = false; got.push('💳 Salik alerts off'); }
+  if (/(no|don'?t|do not|without|stop|skip|never)\s+(\w+\s+){0,4}(police|report|hazard)/.test(t)) { c.reports = false; got.push('👮 Police & hazard alerts off'); }
+  return { c, got };
+}
+function sampleLine() {
+  const t = T(), brief = S.vp.verb === 'brief';
+  return [t.start(), t.in('800 metres') + 'take exit 41 on the right' + (brief ? '.' : ' toward Al Barsha. Use the 2 right lanes.'), t.move(2, 'right'), t.cam(100)].filter(Boolean).join(' ');
+}
+function saveVP() { store.set('vp', S.vp); }
+function voiceSheet(msg) {
+  const vs = englishVoices(), v = S.vp;
+  openSheet(`<div class="grab"></div><div class="h2">Voice & personality</div>
+    <div class="sec2">Describe how you want it to talk</div>
+    <textarea id="vDesc" rows="3" placeholder="e.g. Talk like a chill friend, keep it short, deep British guy, call me Charlie, don't nag me">${esc(v.desc)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn pri grow" id="vApply">✨ Apply</button><button class="btn" id="vTest">▶ Test</button></div>
+    <div id="vGot" class="pills" style="margin:10px 0 0">${msg || ''}</div>
+    <div class="sec2">Personality</div>
+    <div class="vstyles">${Object.entries(STY).map(([k, s]) => `<button class="vs ${v.style === k ? 'on' : ''}" data-s="${k}"><span>${s.e}</span><b>${s.n}</b><small>${s.d}</small></button>`).join('')}</div>
+    <div class="sec2">How much it says</div>
+    <div class="seg"><button data-v="brief" class="${v.verb === 'brief' ? 'on' : ''}">✂️ Short & sweet</button><button data-v="normal" class="${v.verb !== 'brief' ? 'on' : ''}">📋 Full details</button></div>
+    <div class="sec2">Voice</div>
+    <select id="vVoice" class="inp"><option value="">Automatic${v.gender ? ' (' + v.gender + ')' : ''}</option>${vs.map(x => `<option value="${esc(x.voiceURI)}" ${x.voiceURI === v.voice ? 'selected' : ''}>${esc(x.name)} · ${esc(x.lang)}</option>`).join('')}</select>
+    <label class="slide"><span>Speed</span><input type="range" id="vRate" min="0.7" max="1.4" step="0.05" value="${v.rate}"></label>
+    <label class="slide"><span>Pitch</span><input type="range" id="vPitch" min="0.6" max="1.5" step="0.05" value="${v.pitch}"></label>
+    <input id="vName" class="inp" maxlength="20" placeholder="What should it call you? (optional)" value="${esc(v.name)}">
+    <div class="sec2">What it tells you</div>
+    ${[['nag', 'Repeat lane reminders', 'Keeps reminding you until you\'re in a correct lane'], ['cams', 'Speed camera alerts', ''], ['salik', 'Salik / toll alerts', ''], ['reports', 'Police & hazard alerts', '']]
+      .map(([k, n, d]) => `<label class="set"><span>${n}${d ? `<small>${d}</small>` : ''}</span><input type="checkbox" class="sw" data-k="${k}" ${v[k] ? 'checked' : ''}></label>`).join('')}
+    <button class="btn" style="width:100%;margin-top:12px" id="vReset">Reset to default</button>`);
+  const refresh = m => { const top = $('#sheetIn').scrollTop; voiceSheet(m); $('#sheetIn').scrollTop = top; };
+  $('#vApply').onclick = () => {
+    const txt = $('#vDesc').value.trim(); if (!txt) return;
+    const { c, got } = parseDesc(txt);
+    Object.assign(S.vp, c, { desc: txt }); saveVP();
+    refresh(got.length ? got.map(g => `<span class="pill">${esc(g)}</span>`).join('') : '<span class="mut">I didn\'t catch that. Try words like short, friendly, hype, habibi, deep, female, British, slow, "call me Sam", "don\'t nag me".</span>');
+    if (got.length) say(sampleLine(), true);
+  };
+  $('#vTest').onclick = () => say(sampleLine(), true);
+  document.querySelectorAll('.vs').forEach(b => b.onclick = () => { S.vp.style = b.dataset.s; saveVP(); refresh(); say(sampleLine(), true); });
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.vp.verb = b.dataset.v; saveVP(); refresh(); });
+  $('#vVoice').onchange = e => { S.vp.voice = e.target.value; saveVP(); say(sampleLine(), true); };
+  $('#vRate').onchange = e => { S.vp.rate = +e.target.value; saveVP(); say(sampleLine(), true); };
+  $('#vPitch').onchange = e => { S.vp.pitch = +e.target.value; saveVP(); say(sampleLine(), true); };
+  $('#vName').onchange = e => { S.vp.name = e.target.value.trim().slice(0, 20); saveVP(); };
+  document.querySelectorAll('#sheetIn [data-k]').forEach(b => b.onchange = e => { S.vp[b.dataset.k] = e.target.checked; saveVP(); });
+  $('#vReset').onclick = () => { S.vp = { ...VP_DEFAULT }; saveVP(); refresh(); };
+}
+
 /* ---------------- voice / alerts ---------------- */
-let voicePick;
 function say(text, urgent) {
-  if (!S.voice || !('speechSynthesis' in window)) return;
+  if (!text || !S.voice || !('speechSynthesis' in window)) return;
   if (urgent) speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text); u.rate = 1.03; u.lang = 'en-GB';
-  if (voicePick === undefined && speechSynthesis.getVoices) {
-    const vs = speechSynthesis.getVoices() || [];
-    voicePick = vs.find(v => /Samantha|Daniel|Google UK English|Serena|Karen/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang)) || null;
-  }
-  if (voicePick) u.voice = voicePick;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = S.vp.rate * 1.03; u.pitch = S.vp.pitch; u.lang = S.vp.accent;
+  const v = chooseVoice(); if (v) { u.voice = v; u.lang = v.lang; }
   speechSynthesis.speak(u);
 }
 let toastT;
@@ -865,7 +994,7 @@ function beginNav(simulate) {
   $('#banner').classList.remove('hide'); $('#search').classList.add('hide');
   if (simulate) startSim(); else stopSim();
   renderBottom();
-  say(instr(S.route.steps[0]) + '.', true);
+  say([T().start(), instr(S.route.steps[0]) + '.'].filter(Boolean).join(' '), true);
   if (!simulate && S.pos) onPosition(S.pos, S.speed, S.heading, S.acc);
 }
 function endNav() {
@@ -1064,7 +1193,7 @@ function arrived() {
   const wasSim = !!S.sim, t = S.trip;
   if (S.pendingJ) junctionResult(true);
   S.nav = false; stopSim();
-  say('You have arrived at your destination.', true);
+  say(T().arrive(), true);
   if (!wasSim && S.pos) { S.parked = { lat: S.pos[0], lon: S.pos[1], t: Date.now() }; store.set('parked', S.parked); drawParked(); }
   store.set('stats', S.stats);
   const tot = t.nailed + t.missed;
@@ -1163,7 +1292,7 @@ function setUserLane(i, li) {
   S.userLane = i; S.laneSrc = 'tap'; S._tapT = Date.now(); S.laneSideHint = null;
   if (S.sim) S.sim.manual = true;
   if (navigator.vibrate) navigator.vibrate(20);
-  const adv = laneAdvice(li); if (adv) say(adv.say, true);
+  const adv = laneAdvice(li); if (adv) say(laneSay(adv, li), true);
   if (S.pos) onPosition(S.pos, S.speed, S.heading, S.acc);
 }
 
@@ -1175,19 +1304,21 @@ function speakLogic(si, step, d, li, kmh) {
     const m = marks[k];
     if (d <= m && !sp[k] && (stepLen > m * 1.15 || k === marks.length - 1)) {
       for (let j = 0; j <= k; j++) sp[j] = true;
-      if (step.maneuver.type === 'arrive') { if (k < marks.length - 1) say(`${step._final ? 'Your destination' : S.stop?.name || 'Your stop'} is in ${spokenDist(d)}.`); return; }
-      let txt = (k === marks.length - 1 ? 'Now, ' : `In ${spokenDist(d)}, `) + lowerFirst(instr(step)) + '.';
+      if (step.maneuver.type === 'arrive') { if (k < marks.length - 1) say((S.vp.style === 'habibi' ? 'Almost there, ' : S.vp.style === 'hype' ? 'Nearly there! ' : '') + `${step._final ? (S.vp.style === 'calm' || S.vp.style === 'instructor' ? 'Your destination' : 'your destination') : S.stop?.name || 'your stop'} is in ${spokenDist(d)}.`.replace(/^./, c => S.vp.style === 'calm' || S.vp.style === 'instructor' ? c.toUpperCase() : c)); return; }
+      const t = T(), brief = S.vp.verb === 'brief';
+      let ins = instr(step); if (brief) ins = ins.replace(/ toward .*/, '').replace(/ \([^)]*\)/g, '');
+      let txt = (k === marks.length - 1 ? t.now() : t.in(spokenDist(d))) + lowerFirst(ins) + '.';
       const adv = laneAdvice(li);
-      if (adv && !li.all) txt += ' ' + (adv.moves ? laneGroupText(li) + '. ' + adv.say : adv.moves === 0 ? 'Stay in your lane.' : adv.say);
+      if (adv && !li.all) txt += ' ' + (adv.moves ? (brief ? '' : laneGroupText(li) + '. ') + laneSay(adv, li) : adv.moves === 0 ? t.stay() : laneGroupText(li) + '.');
       else if (!li && ['off ramp', 'fork'].includes(step.maneuver.type) && sideOf(step.maneuver.modifier) && k < marks.length - 1) txt += ` Get into the ${sideOf(step.maneuver.modifier)} lane.`;
-      if (step._miss >= 120 && k < marks.length - 1) txt += ` Missing it adds about ${Math.round(step._miss / 60)} minutes.`;
+      if (step._miss >= (brief ? 300 : 120) && k < marks.length - 1) txt += ' ' + t.miss(Math.round(step._miss / 60));
       say(txt, true);
       return;
     }
   }
   if (li && !li.all && S.userLane != null && d < (fast ? 1000 : 400) && d > 80) {
     const adv = laneAdvice(li);
-    if (adv.moves && (!S._nag || Date.now() - S._nag > 9000)) { S._nag = Date.now(); say(adv.say); beep(660); }
+    if (adv.moves && S.vp.nag && (!S._nag || Date.now() - S._nag > 9000)) { S._nag = Date.now(); say(laneSay(adv, li)); beep(660); }
   }
 }
 
@@ -1199,7 +1330,7 @@ function hazardAlerts(along) {
       S.alerted.add(c.id);
       const lim = c.tags.maxspeed || S.limit;
       showAlert('cam', '📷', c.along, `Speed camera${lim ? ` · limit <b>${esc(lim)}</b>` : ''}`);
-      beep(); say(`Speed camera ahead${lim ? ', limit ' + String(lim).replace(/\D+/g, '') : ''}.`);
+      if (S.vp.cams) { beep(); say(T().cam(lim ? String(lim).replace(/\D+/g, '') : '')); }
     }
   }
   for (const g of S.tolls || []) {
@@ -1209,7 +1340,7 @@ function hazardAlerts(along) {
       S.alerted.add(g.id);
       const uae = inUAE(S.pos), rate = salikRate();
       showAlert('toll', '💳', g.along, uae ? `Salik gate · ${rate ? 'AED ' + rate : 'free right now'}` : 'Toll gate');
-      say(uae ? 'Salik gate ahead.' : 'Toll gate ahead.');
+      if (S.vp.salik) say(uae ? T().salik(rate) : 'Toll gate ahead.');
     }
   }
   for (const rp of S.reports) {
@@ -1221,12 +1352,13 @@ function hazardAlerts(along) {
       S.alerted.add(rp.id);
       const ago = Math.round((Date.now() - rp.t) / 60000);
       showAlert(rp.type === 'police' ? 'police' : 'other', RTYPES[rp.type].i, rp._along, `${RTYPES[rp.type].n} reported · ${ago} min ago`);
-      say(`${RTYPES[rp.type].n} reported ahead.`);
+      if (S.vp.reports) say(T().report(RTYPES[rp.type].n));
     }
   }
 }
 
-async function reroute(msg = 'Rerouting.', planned = false) {
+async function reroute(msg, planned = false) {
+  msg = msg || T().reroute();
   S.lastReroute = Date.now(); S.offCount = 0;
   if (S.pendingJ && !planned) junctionResult(false);
   toast(msg.replace('.', '…')); say(msg, true);
@@ -1293,9 +1425,11 @@ function navMore() {
   openSheet(`<div class="grab"></div><div class="h2">Find on your route</div>
     <div class="grid">${Object.entries(CATS).map(([k, v]) => `<button class="rep" data-c="${k}"><i style="background:${v.c}">${v.i}</i>${v.n}</button>`).join('')}</div>
     <div class="acts"><button class="btn" id="mShare">📤 Share ETA</button><button class="btn" id="mHud">🪞 HUD mode</button></div>
+    <button class="btn" style="width:100%;margin-top:10px" id="mVoice">🗣️ Voice & personality · ${STY[S.vp.style].e} ${STY[S.vp.style].n}</button>
     ${S.stop ? `<button class="btn red" style="width:100%;margin-top:10px" id="mStop">Remove stop: ${esc(S.stop.name)}</button>` : ''}
     <label class="set"><span>Avoid Salik / tolls<small>Reroutes right away</small></span><input type="checkbox" class="sw" id="mToll" ${S.avoidToll ? 'checked' : ''}></label>`);
   document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => poiSearch(b.dataset.c));
+  $('#mVoice').onclick = () => voiceSheet();
   $('#mShare').onclick = () => { closeSheet(); shareETA(); };
   $('#mHud').onclick = () => { closeSheet(); $('#hud').classList.remove('hide'); try { document.documentElement.requestFullscreen?.(); } catch { } if (S.pos) onPosition(S.pos, S.speed, S.heading, S.acc); };
   if ($('#mStop')) $('#mStop').onclick = () => { closeSheet(); S.stop = null; reroute('Stop removed.', true); };
@@ -1438,7 +1572,7 @@ $('#demoCard').onclick = () => {
 pruneReports(); drawReports(); drawParked(); renderCats(); layoutFloating(); startGPS();
 setInterval(() => { pruneReports(); drawReports(); }, 60000);
 addEventListener('touchend', function u() { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { } }, { once: true });
-if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { voicePick = undefined; };
+
 </script>
 </body>
 </html>
