@@ -174,6 +174,8 @@
     'Could not reroute. Check your connection': 'تعذّرت إعادة التوجيه. تحقق من الاتصال', 'Search failed. Check your connection': 'فشل البحث. تحقق من الاتصال',
     'No GPS yet, routing from the map centre': 'لا يوجد GPS بعد، التوجيه من مركز الخريطة', 'Location is off. Allow it to navigate (the demo works without it)': 'الموقع متوقف. فعّله للملاحة (التجربة تعمل بدونه)',
     'Home': 'المنزل', 'Set home': 'حدد المنزل', 'Work': 'العمل', 'Set work': 'حدد العمل', 'My car': 'سيارتي',
+    'Petrol': 'وقود', 'EV charging': 'شحن كهربائي', 'Coffee': 'قهوة', 'Food': 'طعام', 'Parking': 'مواقف', 'Pharmacy': 'صيدلية', 'ATM': 'صراف آلي', 'Mosque': 'مسجد', 'Supermarket': 'سوبرماركت', 'Hospital': 'مستشفى', 'Car wash': 'غسيل سيارات',
+    'Guesses your lane from GPS when the signal is very precise. Phone GPS is often off by 5 m, so tapping your lane is more reliable.': 'يخمّن مسارك من GPS عندما تكون الإشارة دقيقة جدًا. غالبًا ما يخطئ GPS الهاتف بـ 5 م، لذا الضغط على مسارك أدق.',
     'Mirror for windshield': 'عكس للزجاج الأمامي', 'Exit HUD': 'خروج من HUD'
   };
   const RX = [
@@ -186,11 +188,15 @@
     [/^🎯 (\d+) min saved$/, '🎯 وفّرت $1 د'], [/^🗣️ Voice & personality · (.+)$/, '🗣️ الصوت والشخصية · $1'], [/^🎯 Nailed it(.*)$/, (m, r) => '🎯 أحسنت' + r.replace(/ · saved you ~(\d+) min/, ' · وفّرت ~$1 د').replace(/ · (\d+) in a row/, ' · $1 على التوالي')],
     [/^(\d+) h (\d+) min$/, '$1 س $2 د'], [/^(\d+) min$/, '$1 د'], [/^(\d+(?:\.\d+)?) (m|km)$/, (m, v, u) => `${v} ${u === 'km' ? 'كم' : 'م'}`]
   ];
+  const FRAG = [[/ · at /g, ' · عند ']];
+  const tr1 = t => { if (EX[t]) return EX[t]; for (const [re, r] of RX) if (re.test(t)) return t.replace(re, r); return null; };
   const tr = s => {
-    const t = s.trim(); if (!t || hasAr(t) && !/[A-Za-z]{3}/.test(t)) return s;
-    if (EX[t]) return s.replace(t, EX[t]);
-    for (const [re, r] of RX) if (re.test(s)) return s.replace(re, r);
-    return s;
+    const t = s.trim(); if (!t) return s;
+    let o = s; for (const [re, r] of FRAG) o = o.replace(re, r);
+    if (hasAr(t) && !/[A-Za-z]{3}/.test(t)) return o;
+    let r = tr1(t);
+    if (r == null) { const m = t.match(/^([^\p{L}\p{N}]+?\s)(.+)$/u); if (m) { const r2 = tr1(m[2]); if (r2 != null) r = m[1] + r2; } }
+    return r == null ? o : s.replace(t, r);
   };
   const ORIG = new WeakMap();
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'svg', 'text']);
@@ -222,7 +228,7 @@
 html[dir=rtl] #laneAdvice{direction:ltr}html[dir=rtl] #laneAdvice span{direction:rtl}
 html[dir=rtl] #q{text-align:right}html[dir=rtl] .vs,html[dir=rtl] .bi,html[dir=rtl] .rcard{text-align:right}
 html[dir=rtl] #mDist small{margin-right:3px}
-.langseg{margin-top:10px}.langseg button{font-family:inherit}`;
+.langrow{display:block;padding:14px 2px;border-bottom:1px solid var(--line);font-weight:600}.langrow small{display:block;color:var(--mut);font-size:12px;font-weight:500;margin-top:3px}.langseg{margin-top:10px}.langseg button{font-family:inherit}`;
   document.head.appendChild(css);
 
   function rerender() {
@@ -248,8 +254,9 @@ html[dir=rtl] #mDist small{margin-right:3px}
   addEventListener('lp:settings', e => {
     const el = e.detail?.el || e.detail; if (!el?.appendChild) return;
     const row = document.createElement('div');
-    row.className = 'set'; row.style.display = 'block';
-    row.innerHTML = `<span>Language / اللغة<small>${arUI() ? 'الواجهة والإرشاد الصوتي بالعربية' : 'App text and spoken guidance'}</small></span>
+    row.className = 'set langrow';
+    const sub = () => arUI() ? 'الواجهة والإرشاد الصوتي بالعربية' : 'App text and spoken guidance';
+    row.innerHTML = `<span>Language / اللغة<small>${sub()}</small></span>
       <div class="seg langseg"><button data-l="en" class="${arUI() ? '' : 'on'}">English</button><button data-l="ar" class="${arUI() ? 'on' : ''}">العربية</button></div>`;
     const anchor = el.querySelector('.h2 + .set') || el.querySelector('.set');
     anchor ? anchor.before(row) : el.appendChild(row);
@@ -257,6 +264,7 @@ html[dir=rtl] #mDist small{margin-right:3px}
       if (b.dataset.l === LANG) return;
       setLang(b.dataset.l);
       row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      row.querySelector('small').textContent = sub();
       if (arUI()) trNode(el);
       say(arUI() ? 'تم تفعيل اللغة العربية.' : 'English selected.', true);
     });
