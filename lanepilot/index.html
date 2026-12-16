@@ -318,6 +318,8 @@ const S = {
   stats: Object.assign({ nailed: 0, missed: 0, saved: 0, streak: 0, best: 0, km: 0 }, store.get('stats', {})),
   trip: { nailed: 0, missed: 0, saved: 0 }, pendingJ: null
 };
+// Plug-in hooks: other scripts listen with addEventListener('lp:<name>', e => e.detail)
+const emit = (name, detail) => { try { dispatchEvent(new CustomEvent('lp:' + name, { detail })); } catch (e) { console.error(e); } };
 const ll = p => [p[1], p[0]];             // [lat,lon] → [lng,lat]
 
 /* ---------------- map ---------------- */
@@ -613,6 +615,7 @@ async function startRoute(dest, { simulate = false } = {}) {
   catch (e) { toast('Routing failed: ' + e.message); return; }
   hideToast();
   S.alts = rts.map(prepRoute); labelAlts();
+  emit('routes', { alts: S.alts, dest });
   S.route = S.alts[0];
   drawRoute(0);
   showPreview(dest, simulate);
@@ -814,6 +817,7 @@ $('#setBtn').onclick = () => {
     <label class="set"><span>Clear reports, recents & stats</span><button class="btn red" style="height:40px" id="sClr">Clear</button></label>
     <div class="mut" style="margin-top:12px;font-size:12px">Map data © OpenStreetMap contributors · Routing OSRM · Imagery © Esri</div>`);
   $('#sVoiceP').onclick = () => voiceSheet();
+  emit('settings', { el: $('#sheetIn') });
   $('#sToll').onchange = e => { S.avoidToll = e.target.checked; store.set('avoidToll', S.avoidToll); };
   $('#sVoice').onchange = e => { S.voice = e.target.checked; store.set('voice', S.voice); updMute(); };
   $('#sGps').onchange = e => { S.gpsLane = e.target.checked; store.set('gpsLane', S.gpsLane); };
@@ -1094,6 +1098,7 @@ function beginNav(simulate) {
   S.trip = { nailed: 0, missed: 0, saved: 0 }; S.pendingJ = null;
   drawRoute(0); V.along = null; MM.along = null; S._stripKey = null; S._arrowKey = null;
   keepAwake(true); camRecenter();
+  emit('navstart', { route: S.route, dest: S.dest, sim: !!simulate });
   $('#banner').classList.remove('hide'); $('#search').classList.add('hide');
   if (simulate) startSim(); else stopSim();
   renderBottom();
@@ -1104,6 +1109,7 @@ function endNav() {
   stopSim();
   S.nav = false; S.route = null; S.dest = null; S.active = null; S.alts = []; S.stop = null; MM.along = null; V.along = null;
   keepAwake(false); S._hold = performance.now() + 950;
+  emit('navend', {});
   $('#hud').classList.add('hide');
   clearRouteDraw();
   for (const id of ['#banner', '#bottom', '#alert', '#limit', '#recenter']) $(id).classList.add('hide');
@@ -1228,6 +1234,7 @@ function onPosition(p, speed, heading, acc) {
   S.pos = p; S.speed = speed || 0; S.acc = acc;
   if (heading != null && !isNaN(heading)) S.heading = heading;
   MM.p = p; MM.v = S.speed; MM.h = S.heading; MM.t = performance.now();
+  emit('position', { p, speed: S.speed, heading: S.heading, acc, nav: S.nav });
   const kmh = Math.round(S.speed * 3.6);
   $('#gauge b').textContent = kmh;
   $('#gArc').setAttribute('stroke-dasharray', `${Math.min(1, kmh / 180) * 160.2} 213.6`);
@@ -1300,6 +1307,7 @@ function arrived() {
   if (!wasSim && S.pos) { S.parked = { lat: S.pos[0], lon: S.pos[1], t: Date.now() }; store.set('parked', S.parked); drawParked(); }
   store.set('stats', S.stats);
   const tot = t.nailed + t.missed;
+  emit('arrived', { trip: { ...t }, dest: S.dest, route: S.route, sim: wasSim });
   openSheet(`<div class="grab"></div><div style="text-align:center;padding:6px 0 4px">
     <div style="font-size:54px">🏁</div><div class="h2" style="margin-top:6px">You've arrived</div><div class="mut" style="margin-top:4px">${esc(S.dest?.name || '')}</div>
     ${tot ? `<div class="stats"><div><b>${t.nailed}/${tot}</b><small>junctions nailed</small></div><div><b>${Math.round(t.saved / 60)}</b><small>min saved</small></div><div><b>${wasSim ? t.nailed : S.stats.streak}</b><small>streak</small></div></div>` : ''}
@@ -1318,6 +1326,7 @@ function junctionResult(ok) {
     toast(`🎯 Nailed it${saved >= 90 ? ` · saved you ~${Math.round(saved / 60)} min` : ''}${streak > 1 ? ` · ${streak} in a row` : ''}`);
   } else { t.missed++; if (!S.sim) { st.missed++; st.streak = 0; } }
   if (!S.sim) store.set('stats', st);
+  emit('junction', { ok, saved, step: s });
 }
 
 function drawManeuverArrow(step, distTo) {
