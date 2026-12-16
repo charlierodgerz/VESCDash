@@ -300,6 +300,7 @@ const CFG = {
   osrm: 'https://router.project-osrm.org/route/v1/driving/',
   overpass: 'https://overpass-api.de/api/interpreter',
   nominatim: 'https://nominatim.openstreetmap.org/search',
+  photon: 'https://photon.komoot.io/api/',
   laneWidth: 3.5, offRouteM: 45, camWarnM: 600, reportWarnM: 800,
   reportTTL: { police: 2*3600e3, accident: 3*3600e3, hazard: 4*3600e3, traffic: 3600e3, closure: 6*3600e3, camera: 30*24*3600e3 }
 };
@@ -581,8 +582,7 @@ async function fetchRoutes(pts, { alts = false } = {}) {
   const base = `${CFG.osrm}${pts.map(p => (+p[1]).toFixed(6) + ',' + (+p[0]).toFixed(6)).join(';')}?overview=full&geometries=geojson&steps=true${alts && pts.length === 2 ? '&alternatives=3' : ''}`;
   const get = async q => { try { const r = await fetch(base + q); const j = await r.json(); return j.code === 'Ok' && j.routes?.length ? j.routes : null; } catch { return null; } };
   let rts = null;
-  if (S.avoidToll) { rts = await get('&exclude=toll&annotations=maxspeed') || await get('&exclude=toll'); if (!rts) toast('Couldn\'t avoid tolls on this trip'); }
-  rts = rts || await get('&annotations=maxspeed') || await get('');
+  rts = await get('') || await get('');
   if (!rts) throw new Error('No route found');
   return rts;
 }
@@ -627,6 +627,11 @@ async function startRoute(dest, { simulate = false } = {}) {
   overview();
   await loadPOIs();
   if (tok !== S._rtTok || !S.route) return;
+  if (S.avoidToll && S.alts.length > 1) {
+    const best = S.alts.reduce((m, r) => (r.tollN ?? 99) < (m.tollN ?? 99) ? r : m, S.alts[0]);
+    if (best !== S.route) { selectAlt(S.alts.indexOf(best)); toast(best.tollN ? `Picked the route with fewest tolls (${best.tollN})` : 'Picked a route with no tolls'); }
+    else if (best.tollN) toast('No toll-free route found for this trip');
+  }
   if (!S.nav) renderPreviewCards();
   computeMissCosts(S.route, 6);
 }
@@ -1665,27 +1670,47 @@ $('#q').addEventListener('input', e => {
   if (v.length < 3) { if (!v) showRecents(); else $('#results').classList.add('hide'); return; }
   qT = setTimeout(() => search(v), 350);
 });
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qT); search(e.target.value.trim()); } });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qT); search(e.target.value.trim(), true); } });
 $('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').classList.add('hide'); $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); $('#cats').classList.remove('hide'); };
-async function search(v) {
+async function geocode(v, c, signal, allowNominatim) {
+  // Photon: free OSM search made for search-as-you-type, biased to where you are
+  try {
+    const r = await fetch(`${CFG.photon}?q=${encodeURIComponent(v)}&limit=7&lang=en&lat=${c[0].toFixed(4)}&lon=${c[1].toFixed(4)}`, { signal });
+    if (r.ok) {
+      const g = await r.json();
+      const out = (g.features || []).map(f => {
+        const p = f.properties || {}, [lon, lat] = f.geometry.coordinates;
+        const name = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || p.city || 'Place';
+        const sub = [p.street && p.name ? p.street : '', p.district || p.locality, p.city, p.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', ');
+        return { lat, lon, name, sub };
+      });
+      if (out.length || !allowNominatim) return out;
+    }
+  } catch (e) { if (e.name === 'AbortError') throw e; }
+  if (!allowNominatim) throw new Error('search failed');
+  // Nominatim fallback (only on Enter: its rules forbid search-as-you-type)
+  const vb = [c[1] - 1, c[0] + 1, c[1] + 1, c[0] - 1].join(',');
+  const r = await fetch(`${CFG.nominatim}?format=jsonv2&limit=7&q=${encodeURIComponent(v)}&viewbox=${vb}&accept-language=en`, { signal });
+  if (!r.ok) throw new Error('search failed');
+  return (await r.json()).map(x => ({ lat: +x.lat, lon: +x.lon, name: x.name || x.display_name.split(',')[0], sub: x.display_name }));
+}
+async function search(v, enter) {
   if (!v) return;
   qCtl?.abort(); qCtl = new AbortController();
   const c = S.pos || [map.getCenter().lat, map.getCenter().lng];
-  const vb = [c[1] - 1, c[0] + 1, c[1] + 1, c[0] - 1].join(',');
+  const box0 = $('#results'); box0.innerHTML = '<div class="res"><span class="t"><b>Searching…</b><small>Looking up places near you</small></span></div>'; box0.classList.remove('hide');
   try {
-    const r = await fetch(`${CFG.nominatim}?format=jsonv2&limit=7&q=${encodeURIComponent(v)}&viewbox=${vb}&accept-language=en`, { signal: qCtl.signal });
-    const j = await r.json();
+    const j = await geocode(v, c, qCtl.signal, enter);
     const box = $('#results');
     box.innerHTML = j.length ? j.map((x, i) => {
-      const d = S.pos ? ` · ${fd(hav(S.pos, [+x.lat, +x.lon]))}` : '';
-      return `<div class="res" data-i="${i}"><span class="ri">${PIN_I}</span><span class="t"><b>${esc(x.name || x.display_name.split(',')[0])}</b><small>${esc(x.display_name)}${d}</small></span></div>`;
+      const d = S.pos ? ` · ${fd(hav(S.pos, [x.lat, x.lon]))}` : '';
+      return `<div class="res" data-i="${i}"><span class="ri">${PIN_I}</span><span class="t"><b>${esc(x.name)}</b><small>${esc(x.sub)}${d}</small></span></div>`;
     }).join('') : '<div class="res"><span class="t"><b>No results</b><small>Try a different name</small></span></div>';
     box.classList.remove('hide');
     box.querySelectorAll('[data-i]').forEach(e => e.onclick = () => {
-      const x = j[+e.dataset.i];
-      chooseDest({ lat: +x.lat, lon: +x.lon, name: x.name || x.display_name.split(',')[0], sub: x.display_name });
+      chooseDest({ ...j[+e.dataset.i] });
     });
-  } catch (e) { if (e.name !== 'AbortError') toast('Search failed. Check your connection'); }
+  } catch (e) { if (e.name !== 'AbortError') toast(enter ? 'Search failed. Check your connection, or long-press the map to drop a pin' : 'Press Search to look it up'); }
 }
 function chooseDest(d) {
   $('#results').classList.add('hide'); $('#q').blur(); $('#q').value = ''; $('#qClear').classList.add('hide');

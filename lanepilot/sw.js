@@ -1,10 +1,10 @@
 /* LanePilot service worker: offline app shell + recent map tiles */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const SHELL = 'lp-shell-' + VERSION, TILES = 'lp-tiles-v1', TILE_MAX = 1500;
 const CORE = ['./', './index.html', './manifest.webmanifest', './pwa.js', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const EXT = ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap'];
-const NEVER = /router\.project-osrm\.org|overpass|nominatim|osrm/i;
+const NEVER = /router\.project-osrm\.org|overpass|nominatim|photon|osrm/i;
 const TILE_HOST = /(^|\.)server\.arcgisonline\.com$|(^|\.)basemaps\.cartocdn\.com$/;
 const SWR_HOST = /^(unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 
