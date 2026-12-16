@@ -15,6 +15,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '..', 'index.html');
 const ML_VERSION = '4.7.1';
 const T0 = Date.now();
+const FULL_MOTION = process.argv.includes('--full-motion'); // sample V.along for the whole drive, incl. slow-downs
 const log = (...a) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padStart(5)}s]`, ...a);
 
 let chromium;
@@ -90,7 +91,8 @@ try {
 
   await pg.addInitScript(() => {
     window.__said = []; window.__toasts = [];
-    const ss = { speak: u => window.__said.push(u.text), cancel() { }, pause() { }, resume() { }, getVoices: () => [], speaking: false, pending: false, addEventListener() { }, onvoiceschanged: null };
+    window.__speech = []; // timeline of speak/cancel, to spot lines cancelled right after being queued
+    const ss = { speak: u => { window.__said.push(u.text); window.__speech.push(['speak', u.text, performance.now()]); }, cancel() { window.__speech.push(['cancel', '', performance.now()]); }, pause() { }, resume() { }, getVoices: () => [], speaking: false, pending: false, addEventListener() { }, onvoiceschanged: null };
     Object.defineProperty(window, 'speechSynthesis', { value: ss, configurable: true });
     window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     // record every toast text (toasts only live ~3 s)
@@ -127,20 +129,20 @@ try {
 
   // render-loop motion: V.along must never go backwards while driving
   await pg.waitForFunction(() => V.along > 300, null, { timeout: 20e3 });
-  const motion = await pg.evaluate(async () => {
-    const out = { frames: 0, back: 0, worst: 0, start: V.along, end: null };
-    let last = V.along; const tEnd = performance.now() + 2200;
+  const motion = await pg.evaluate(async full => {
+    const out = { frames: 0, back: 0, worst: 0, start: V.along, end: null, at: [] };
+    let last = V.along; const tEnd = performance.now() + (full ? 120e3 : 2200);
     while (performance.now() < tEnd && S.nav) {
       await new Promise(r => requestAnimationFrame(r));
       if (V.along == null || last == null) { last = V.along; continue; }
       const d = V.along - last; out.frames++;
-      if (d < -0.01) { out.back++; out.worst = Math.min(out.worst, d); }
+      if (d < -0.01) { out.back++; out.worst = Math.min(out.worst, d); if (out.at.length < 5) out.at.push(Math.round(last)); }
       last = V.along;
     }
     out.end = V.along; return out;
-  });
+  }, FULL_MOTION);
   check(motion.frames > 20 && motion.back === 0, 'no backwards motion in render loop',
-    `${motion.frames} frames, ${motion.back} backwards (worst ${motion.worst.toFixed(2)} m), along ${motion.start?.toFixed(0)}→${motion.end?.toFixed(0)} m`);
+    `${FULL_MOTION ? 'whole drive, ' : ''}${motion.frames} frames, ${motion.back} backwards (worst ${motion.worst.toFixed(2)} m${motion.at.length ? ' near along=' + motion.at.join(',') + ' m' : ''}), along ${motion.start?.toFixed(0)}→${motion.end?.toFixed(0) ?? 'end'} m`);
 
   // drive to the end (bounded)
   await pg.waitForFunction(() => window.__said.some(s => /arrived|made it|we're there|destination reached/i.test(s)) || (!S.nav && !S.sim), null, { timeout: 120e3, polling: 250 }).catch(() => { });
@@ -157,6 +159,10 @@ try {
   check(toasts.some(t => /Nailed it/.test(t)), 'junction "Nailed it" toast');
   check(await pg.evaluate(() => !S.nav && !S.sim && !S.route), 'navigation ended cleanly');
   check(pageErrors.length === 0, 'no page errors', pageErrors.slice(0, 5).join(' | '));
+  const speech = await pg.evaluate(() => window.__speech);
+  const ai = speech.findIndex(([k, t]) => k === 'speak' && /arrived/i.test(t));
+  if (ai >= 0 && speech.slice(ai + 1).some(([k, , t]) => k === 'cancel' && t - speech[ai][2] < 50))
+    log('WARN arrival line is cancelled right after being queued (a real speechSynthesis would never say it)');
   if (consoleErrors.length) log('console errors (not failing):', consoleErrors.slice(0, 5).join(' | '));
 } catch (e) {
   check(false, 'harness', e.stack || String(e));
