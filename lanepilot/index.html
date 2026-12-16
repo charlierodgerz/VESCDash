@@ -210,6 +210,10 @@ select.inp{appearance:none;-webkit-appearance:none}
 .seg button{height:42px;border-radius:11px;font-weight:700;font-size:14px;color:var(--mut)}.seg button.on{background:var(--acc2);color:#fff}
 .slide{display:flex;align-items:center;gap:12px;margin-top:10px;font-weight:600;font-size:14px}.slide span{width:48px}.slide input{flex:1;accent-color:#3b82f6}
 #sheetIn{max-height:88vh;overflow-y:auto}
+.clip{display:flex;align-items:center;gap:8px;padding:10px 10px;border-bottom:1px solid var(--line)}.clip:last-child{border-bottom:0}
+.clip .ce{font-size:22px;width:30px;text-align:center;flex:none}.clip b{display:block;font-size:14px}.clip small{color:var(--mut);font-size:11.5px}
+.cb{flex:none;height:38px;min-width:38px;padding:0 10px;border-radius:11px;background:var(--glass2);border:1px solid var(--line);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.cb.recb{background:rgba(239,68,68,.18);color:#fca5a5;border-color:rgba(239,68,68,.35)}.cb.recb.on{background:#dc2626;color:#fff;animation:pulse .8s infinite alternate}
 </style>
 </head>
 <body>
@@ -828,7 +832,7 @@ $('#muteBtn').onclick = () => { S.voice = !S.voice; store.set('voice', S.voice);
 updMute();
 
 /* ---------------- voice personality ---------------- */
-const VP_DEFAULT = { style: 'calm', verb: 'normal', rate: 1, pitch: 1, voice: '', gender: '', accent: 'en-GB', name: '', nag: true, cams: true, salik: true, reports: true, desc: '' };
+const VP_DEFAULT = { style: 'calm', verb: 'normal', rate: 1, pitch: 1, voice: '', gender: '', accent: 'en-GB', name: '', nag: true, cams: true, salik: true, reports: true, desc: '', clipsOn: true };
 S.vp = Object.assign({}, VP_DEFAULT, store.get('vp', {}));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const nm = (always) => S.vp.name && (always || Math.random() < .4) ? `, ${S.vp.name}` : '';
@@ -922,6 +926,10 @@ function voiceSheet(msg) {
     <label class="slide"><span>Speed</span><input type="range" id="vRate" min="0.7" max="1.4" step="0.05" value="${v.rate}"></label>
     <label class="slide"><span>Pitch</span><input type="range" id="vPitch" min="0.6" max="1.5" step="0.05" value="${v.pitch}"></label>
     <input id="vName" class="inp" maxlength="20" placeholder="What should it call you? (optional)" value="${esc(v.name)}">
+    <div class="sec2">Their voice · real recorded clips</div>
+    <div class="mut" style="font-size:12.5px;margin:0 2px 8px">Record someone you actually listen to (with their OK). Each clip plays at the right moment, then the normal directions follow. Clips stay on this phone only.</div>
+    <label class="set" style="padding-top:4px"><span>Play voice clips</span><input type="checkbox" class="sw" data-k="clipsOn" ${v.clipsOn !== false ? 'checked' : ''}></label>
+    <div id="clipList" class="brief" style="max-height:none;margin-top:8px"></div>
     <div class="sec2">What it tells you</div>
     ${[['nag', 'Repeat lane reminders', 'Keeps reminding you until you\'re in a correct lane'], ['cams', 'Speed camera alerts', ''], ['salik', 'Salik / toll alerts', ''], ['reports', 'Police & hazard alerts', '']]
       .map(([k, n, d]) => `<label class="set"><span>${n}${d ? `<small>${d}</small>` : ''}</span><input type="checkbox" class="sw" data-k="${k}" ${v[k] ? 'checked' : ''}></label>`).join('')}
@@ -942,13 +950,108 @@ function voiceSheet(msg) {
   $('#vPitch').onchange = e => { S.vp.pitch = +e.target.value; saveVP(); say(sampleLine(), true); };
   $('#vName').onchange = e => { S.vp.name = e.target.value.trim().slice(0, 20); saveVP(); };
   document.querySelectorAll('#sheetIn [data-k]').forEach(b => b.onchange = e => { S.vp[b.dataset.k] = e.target.checked; saveVP(); });
+  renderClipList();
   $('#vReset').onclick = () => { S.vp = { ...VP_DEFAULT }; saveVP(); refresh(); };
 }
 
+/* ---------------- voice clips: real recorded voices ---------------- */
+const CLIP_TYPES = [
+  ['name', '🙋', 'Your name', 'Shouted before urgent warnings'],
+  ['slow', '🐢', 'Slow down!', 'When you\'re speeding'],
+  ['lane', '↔️', 'Wrong lane! Move over!', 'When you\'re in the wrong lane'],
+  ['exit', '↗️', 'Take the exit now!', 'Right at a tricky exit'],
+  ['camera', '📷', 'Camera!', 'Before a speed camera'],
+  ['attention', '👀', 'Pay attention!', 'When you miss a turn'],
+  ['good', '👍', 'Well done!', 'When you nail a junction'],
+  ['arrive', '🏁', 'We\'re here!', 'When you arrive']
+];
+const CLIPS = {};
+const idb = (() => {
+  let p;
+  const open = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('lanepilot', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('clips');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const run = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('clips', mode), q = fn(t.objectStore('clips')); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }); };
+  return { all: () => run('readonly', s => s.getAll()), put: v => run('readwrite', s => s.put(v, v.key)), del: k => run('readwrite', s => s.delete(k)) };
+})();
+async function loadClips() { try { for (const v of await idb.all() || []) CLIPS[v.key] = URL.createObjectURL(v.blob); } catch { } }
+async function saveClip(key, blob) {
+  if (!blob || blob.size < 500) return toast('That clip was empty. Try again');
+  if (blob.size > 4e6) return toast('Clip too big. Keep it under ~10 seconds');
+  try { await idb.put({ key, blob, t: Date.now() }); } catch { return toast('Couldn\'t save the clip on this phone'); }
+  if (CLIPS[key]) URL.revokeObjectURL(CLIPS[key]);
+  CLIPS[key] = URL.createObjectURL(blob);
+  toast('✅ Clip saved'); playClips([key]);
+  if (!$('#sheet').classList.contains('hide') && $('#clipList')) renderClipList();
+}
+async function delClip(key) { try { await idb.del(key); } catch { } if (CLIPS[key]) URL.revokeObjectURL(CLIPS[key]); delete CLIPS[key]; renderClipList(); }
+// one shared audio element, unlocked on first tap (iPhone only lets a page play sound after a tap)
+const clipEl = new Audio(); clipEl.preload = 'auto';
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+addEventListener('touchend', function u() { clipEl.src = SILENT; clipEl.play().catch(() => { }); }, { once: true });
+function playClips(keys, done) {
+  const q = keys.filter(k => CLIPS[k]);
+  const next = () => {
+    const k = q.shift();
+    if (!k) { clipEl.onended = clipEl.onerror = null; return done && done(); }
+    clipEl.onended = next; clipEl.onerror = next;
+    clipEl.src = CLIPS[k]; clipEl.play().catch(next);
+  };
+  next();
+}
+const hasClips = keys => S.vp.clipsOn !== false && keys.some(k => CLIPS[k]);
+let rec = null;
+async function startRec(key) {
+  if (rec) return stopRec();
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('Recording isn\'t supported here. Upload a file instead');
+  rec = { pending: true, key };
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+  catch { rec = null; return toast('Microphone blocked. Allow it, or upload a file instead'); }
+  const stopEarly = rec?.stopEarly;
+  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+  const mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined), chunks = [];
+  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  mr.onstop = () => {
+    stream.getTracks().forEach(t => t.stop()); clearInterval(rec?.timer); rec = null;
+    saveClip(key, new Blob(chunks, { type: mr.mimeType || type || 'audio/webm' }));
+  };
+  mr.start();
+  rec = { mr, key, t0: Date.now() };
+  if (stopEarly) setTimeout(stopRec, 1200);
+  rec.timer = setInterval(() => {
+    const b = document.querySelector(`.clip[data-c="${key}"] .recb`), s = (Date.now() - rec.t0) / 1000;
+    if (b) b.textContent = `■ ${s.toFixed(1)}s`;
+    if (s >= 8) stopRec();
+  }, 100);
+  const b = document.querySelector(`.clip[data-c="${key}"] .recb`); if (b) { b.classList.add('on'); b.textContent = '■ 0.0s'; }
+}
+function stopRec() { if (rec?.pending) rec.stopEarly = true; else if (rec && rec.mr.state === 'recording') rec.mr.stop(); }
+function renderClipList() {
+  const box = $('#clipList'); if (!box) return;
+  box.innerHTML = CLIP_TYPES.map(([k, e, n, w]) => `<div class="clip" data-c="${k}"><span class="ce">${e}</span>
+    <span class="grow" style="min-width:0"><b>${n}</b><small>${w}</small></span>
+    ${CLIPS[k] ? '<button class="cb" data-a="play" aria-label="Play">▶</button><button class="cb" data-a="del" aria-label="Delete">🗑</button>' : ''}
+    <button class="cb recb" data-a="rec">${CLIPS[k] ? 'Redo' : '● Rec'}</button>
+    <label class="cb" aria-label="Upload">⬆<input type="file" accept="audio/*" hidden></label></div>`).join('');
+  box.querySelectorAll('.clip').forEach(row => {
+    const k = row.dataset.c;
+    row.querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.a === 'play' ? playClips([k]) : b.dataset.a === 'del' ? delClip(k) : startRec(k));
+    row.querySelector('input').onchange = e => { const f = e.target.files[0]; if (f) saveClip(k, f); };
+  });
+}
+
 /* ---------------- voice / alerts ---------------- */
-function say(text, urgent) {
-  if (!text || !S.voice || !('speechSynthesis' in window)) return;
-  if (urgent) speechSynthesis.cancel();
+function say(text, urgent, clips) {
+  if (!S.voice) return;
+  if (urgent) { try { speechSynthesis.cancel(); } catch { } }
+  if (clips && hasClips(clips)) { if (urgent) clipEl.pause(); return playClips(clips, () => speak(text)); }
+  speak(text);
+}
+function speak(text) {
+  if (!text || !('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
   u.rate = S.vp.rate * 1.03; u.pitch = S.vp.pitch; u.lang = S.vp.accent;
   const v = chooseVoice(); if (v) { u.voice = v; u.lang = v.lang; }
@@ -1141,7 +1244,7 @@ function onPosition(p, speed, heading, acc) {
   const over = lim && kmh > lim + 4;
   $('#gauge').classList.toggle('over', !!over);
   $('#gArc').setAttribute('stroke', over ? '#ef4444' : '#3b82f6');
-  if (over && (!S._overBeep || Date.now() - S._overBeep > 10000)) { beep(1100); S._overBeep = Date.now(); }
+  if (over && (!S._overBeep || Date.now() - S._overBeep > 10000)) { if (hasClips(['slow'])) say('', false, ['slow']); else beep(1100); S._overBeep = Date.now(); }
 
   // off route
   if (sn.d > CFG.offRouteM && acc < 50) S.offCount++; else S.offCount = 0;
@@ -1193,7 +1296,7 @@ function arrived() {
   const wasSim = !!S.sim, t = S.trip;
   if (S.pendingJ) junctionResult(true);
   S.nav = false; stopSim();
-  say(T().arrive(), true);
+  say(T().arrive(), true, ['arrive']);
   if (!wasSim && S.pos) { S.parked = { lat: S.pos[0], lon: S.pos[1], t: Date.now() }; store.set('parked', S.parked); drawParked(); }
   store.set('stats', S.stats);
   const tot = t.nailed + t.missed;
@@ -1211,6 +1314,7 @@ function junctionResult(ok) {
     t.nailed++; t.saved += saved;
     if (!S.sim) { st.nailed++; st.streak++; st.best = Math.max(st.best, st.streak); st.saved += saved; }
     const streak = S.sim ? t.nailed : st.streak;
+    if (hasClips(['good'])) say('', false, ['good']);
     toast(`🎯 Nailed it${saved >= 90 ? ` · saved you ~${Math.round(saved / 60)} min` : ''}${streak > 1 ? ` · ${streak} in a row` : ''}`);
   } else { t.missed++; if (!S.sim) { st.missed++; st.streak = 0; } }
   if (!S.sim) store.set('stats', st);
@@ -1292,7 +1396,7 @@ function setUserLane(i, li) {
   S.userLane = i; S.laneSrc = 'tap'; S._tapT = Date.now(); S.laneSideHint = null;
   if (S.sim) S.sim.manual = true;
   if (navigator.vibrate) navigator.vibrate(20);
-  const adv = laneAdvice(li); if (adv) say(laneSay(adv, li), true);
+  const adv = laneAdvice(li); if (adv) say(laneSay(adv, li), true, adv.moves ? ['lane'] : adv.moves === 0 ? ['good'] : null);
   if (S.pos) onPosition(S.pos, S.speed, S.heading, S.acc);
 }
 
@@ -1312,13 +1416,14 @@ function speakLogic(si, step, d, li, kmh) {
       if (adv && !li.all) txt += ' ' + (adv.moves ? (brief ? '' : laneGroupText(li) + '. ') + laneSay(adv, li) : adv.moves === 0 ? t.stay() : laneGroupText(li) + '.');
       else if (!li && ['off ramp', 'fork'].includes(step.maneuver.type) && sideOf(step.maneuver.modifier) && k < marks.length - 1) txt += ` Get into the ${sideOf(step.maneuver.modifier)} lane.`;
       if (step._miss >= (brief ? 300 : 120) && k < marks.length - 1) txt += ' ' + t.miss(Math.round(step._miss / 60));
-      say(txt, true);
+      const late = k === marks.length - 1, wrong = adv && adv.moves;
+      say(txt, true, late && isCritical(step) ? (wrong ? ['name', 'lane'] : ['exit']) : wrong && k > 0 ? ['lane'] : null);
       return;
     }
   }
   if (li && !li.all && S.userLane != null && d < (fast ? 1000 : 400) && d > 80) {
     const adv = laneAdvice(li);
-    if (adv.moves && S.vp.nag && (!S._nag || Date.now() - S._nag > 9000)) { S._nag = Date.now(); say(laneSay(adv, li)); beep(660); }
+    if (adv.moves && S.vp.nag && (!S._nag || Date.now() - S._nag > 9000)) { S._nag = Date.now(); if (hasClips(['name', 'lane'])) say(laneSay(adv, li), false, ['name', 'lane']); else { say(laneSay(adv, li)); beep(660); } }
   }
 }
 
@@ -1330,7 +1435,7 @@ function hazardAlerts(along) {
       S.alerted.add(c.id);
       const lim = c.tags.maxspeed || S.limit;
       showAlert('cam', '📷', c.along, `Speed camera${lim ? ` · limit <b>${esc(lim)}</b>` : ''}`);
-      if (S.vp.cams) { beep(); say(T().cam(lim ? String(lim).replace(/\D+/g, '') : '')); }
+      if (S.vp.cams) { if (!hasClips(['camera'])) beep(); say(T().cam(lim ? String(lim).replace(/\D+/g, '') : ''), false, ['camera']); }
     }
   }
   for (const g of S.tolls || []) {
@@ -1361,7 +1466,7 @@ async function reroute(msg, planned = false) {
   msg = msg || T().reroute();
   S.lastReroute = Date.now(); S.offCount = 0;
   if (S.pendingJ && !planned) junctionResult(false);
-  toast(msg.replace('.', '…')); say(msg, true);
+  toast(msg.replace('.', '…')); say(msg, true, planned ? null : ['name', 'attention']);
   const pts = [S.pos, ...(S.stop ? [[S.stop.lat, S.stop.lon]] : []), [S.dest.lat, S.dest.lon]];
   try {
     const rts = await fetchRoutes(pts);
@@ -1569,7 +1674,7 @@ $('#demoCard').onclick = () => {
 };
 
 /* ---------------- boot ---------------- */
-pruneReports(); drawReports(); drawParked(); renderCats(); layoutFloating(); startGPS();
+loadClips(); pruneReports(); drawReports(); drawParked(); renderCats(); layoutFloating(); startGPS();
 setInterval(() => { pruneReports(); drawReports(); }, 60000);
 addEventListener('touchend', function u() { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { } }, { once: true });
 
