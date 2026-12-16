@@ -98,6 +98,7 @@ svg{display:block}
 #fabs{position:fixed;right:12px;z-index:15;display:flex;flex-direction:column;gap:10px}
 .fab{width:52px;height:52px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:#e5ecf6}
 .fab:active{transform:scale(.94)}
+.fab.on{background:#2563eb}
 .fab.report{background:linear-gradient(135deg,#f59e0b,#f97316);color:#111;border:0;box-shadow:0 8px 22px rgba(249,115,22,.5)}
 #compass svg{transition:transform .3s}
 
@@ -309,6 +310,7 @@ const raster = (tiles, attribution, maxzoom = 19) => ({ type: 'raster', tiles, t
 const map = new maplibregl.Map({
   container: 'map',
   center: [55.2708, 25.2048], zoom: 11.3, maxPitch: 70,
+  pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 120, maxTileCacheSize: 400, refreshExpiredTiles: false,
   attributionControl: { compact: true },
   style: {
     version: 8,
@@ -342,17 +344,18 @@ function applyStyle(k) {
   for (const id of ['sat', 'roads', 'places', 'dark', 'light']) map.setLayoutProperty(id, 'visibility', STYLES[k].show.includes(id) ? 'visible' : 'none');
 }
 const EMPTY = { type: 'FeatureCollection', features: [] };
+const progGrad = f => ['step', ['line-progress'], '#7d8aa0', Math.min(.999999, Math.max(1e-6, f)), '#3b82f6'];
 const zoomW = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 10, a, 18, b];
 map.on('load', () => {
   applyStyle(S.style);
-  for (const id of ['alts', 'done', 'rem', 'junc', 'arrowLine', 'arrowHead']) map.addSource(id, { type: 'geojson', data: EMPTY });
+  for (const id of ['alts', 'done', 'rem', 'junc', 'arrowLine', 'arrowHead']) map.addSource(id, { type: 'geojson', data: EMPTY, lineMetrics: id === 'rem' });
   map.addLayer({ id: 'altsCase', type: 'line', source: 'alts', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1e293b', 'line-width': zoomW(6, 18) } });
   map.addLayer({ id: 'alts', type: 'line', source: 'alts', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#94a3b8', 'line-width': zoomW(4, 13) } });
   map.on('click', 'alts', e => selectAlt(e.features[0].properties.i));
   map.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#94a3b8', 'line-width': zoomW(4, 16), 'line-opacity': .55 } });
   map.addLayer({ id: 'remGlow', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#60a5fa', 'line-width': zoomW(10, 34), 'line-opacity': .25, 'line-blur': 6 } });
   map.addLayer({ id: 'remCase', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b2e6b', 'line-width': zoomW(6, 20) } });
-  map.addLayer({ id: 'rem', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#3b82f6', 'line-width': zoomW(4, 14) } });
+  map.addLayer({ id: 'rem', type: 'line', source: 'rem', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-gradient': progGrad(0), 'line-width': zoomW(4, 14) } });
   map.addLayer({ id: 'junc', type: 'circle', source: 'junc', paint: { 'circle-radius': zoomW(3, 9), 'circle-color': '#22c55e', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
   map.addLayer({ id: 'arrowCase', type: 'line', source: 'arrowLine', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#0b2e6b', 'line-width': zoomW(5, 17) } });
   map.addLayer({ id: 'arrowHeadCase', type: 'line', source: 'arrowHead', paint: { 'line-color': '#0b2e6b', 'line-width': 3 } });
@@ -365,7 +368,7 @@ const setData = (id, d) => { const s = map.getSource(id); if (s) s.setData(d); }
 const line = c => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c.map(ll) } });
 
 // interactions
-map.on('dragstart', () => { if (S.nav) { S.follow = false; $('#recenter').classList.remove('hide'); } });
+map.on('movestart', e => { if (!e.originalEvent) return; if (S.nav) { S.follow = false; $('#recenter').classList.remove('hide'); } else if (S.freeFollow) { S.freeFollow = false; $('#locate').classList.remove('on'); } });
 map.on('rotate', () => { $('#compass svg').style.transform = `rotate(${-map.getBearing()}deg)`; });
 map.on('contextmenu', e => { if (!S.nav) dropPin(e.lngLat); });
 (() => { // long-press to drop a pin (touch)
@@ -380,12 +383,12 @@ function dropPin(lngLat) {
   if (navigator.vibrate) navigator.vibrate(30);
   chooseDest({ lat: lngLat.lat, lon: lngLat.lng, name: 'Dropped pin', sub: lngLat.lat.toFixed(5) + ', ' + lngLat.lng.toFixed(5) });
 }
-$('#recenter').onclick = () => { S.follow = true; $('#recenter').classList.add('hide'); if (S.pos) navCam(S.pos, true); };
+$('#recenter').onclick = camRecenter;
 $('#compass').onclick = () => {
-  if (S.nav) { S.northUp = !S.northUp; toast(S.northUp ? 'North up' : 'Heading up'); S.follow = true; $('#recenter').classList.add('hide'); if (S.pos) navCam(S.pos, true); }
+  if (S.nav || S.freeFollow) { S.northUp = !S.northUp; toast(S.northUp ? 'North up' : 'Heading up'); camRecenter(); }
   else map.easeTo({ bearing: 0, pitch: 0, duration: 600 });
 };
-$('#locate').onclick = () => { if (S.pos) map.flyTo({ center: ll(S.pos), zoom: 16, duration: 1200 }); else toast('Waiting for GPS…'); };
+$('#locate').onclick = () => { if (!S.pos) return toast('Waiting for GPS…'); S.freeFollow = true; $('#locate').classList.add('on'); layoutFloating(); camRecenter(); toast('Following you · drag the map to stop'); };
 
 /* ---------------- markers ---------------- */
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -393,9 +396,9 @@ const PUCK = `<svg id="puck" viewBox="0 0 56 56"><defs><radialGradient id="pg"><
   <circle cx="28" cy="28" r="27" fill="url(#pg)"/><circle cx="28" cy="28" r="15" fill="#fff"/><circle cx="28" cy="28" r="12" fill="#2563eb"/>
   <path d="M28 17l7 16-7-3.6-7 3.6z" fill="#fff"/></svg>`;
 let meMarker = null, destMarker = null, camMarkers = [], repMarkers = [];
-function setMe(p) {
+function setMe(p, h) {
   if (!meMarker) meMarker = new maplibregl.Marker({ element: el(PUCK), rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(ll(p)).addTo(map);
-  meMarker.setLngLat(ll(p)).setRotation(S.heading);
+  meMarker.setLngLat(ll(p)).setRotation(h);
 }
 function badge(cls, icon, off) { return el(`<div class="mk ${cls}${off ? ' off' : ''}">${icon}</div>`); }
 
@@ -610,8 +613,8 @@ function selectAlt(i) {
 }
 function drawRoute(along) {
   const r = S.route;
-  setData('rem', along ? line(slice(along, r.total)) : line(r.c));
-  setData('done', along > 1 ? line(slice(0, along)) : EMPTY);
+  if (S._drawn !== r) { setData('rem', line(r.c)); S._drawn = r; }
+  setProgress(along || 0);
   setData('alts', S.nav ? EMPTY : { type: 'FeatureCollection', features: S.alts.map((x, i) => x === r ? null : { ...line(x.c), properties: { i } }).filter(Boolean) });
   setData('junc', { type: 'FeatureCollection', features: r.crit.map(s => ({ type: 'Feature', properties: { t: critText(s) }, geometry: { type: 'Point', coordinates: s.maneuver.location } })) });
   if (!destMarker) destMarker = new maplibregl.Marker({ element: el(`<svg class="destpin" viewBox="0 0 40 52"><path d="M20 51s17-17.5 17-30A17 17 0 0 0 3 21c0 12.5 17 30 17 30z" fill="#ef4444" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="20" r="6.5" fill="#fff"/></svg>`), anchor: 'bottom' });
@@ -625,6 +628,7 @@ function critText(s) {
 }
 function clearRouteDraw() {
   for (const id of ['done', 'rem', 'alts', 'junc', 'arrowLine', 'arrowHead']) setData(id, EMPTY);
+  S._drawn = null; S._arrowKey = null; S._stripKey = null;
   destMarker?.remove(); camMarkers.forEach(m => m.remove()); camMarkers = [];
 }
 function overview(pad) {
@@ -780,7 +784,7 @@ $('#styleBtn').onclick = () => {
     <div class="styles">${Object.entries(STYLES).filter(([k]) => k !== 'sat').map(([k, v]) => `<button class="sty ${S.style === k ? 'on' : ''}" data-k="${k}"><div style="background-image:url('${v.thumb}')"></div>${v.n}</button>`).join('')}</div>
     <label class="set" style="margin-top:8px"><span>3D driving view<small>Tilted view while navigating</small></span><input type="checkbox" class="sw" id="s3d" ${S.view3d ? 'checked' : ''}></label>`);
   document.querySelectorAll('.sty').forEach(b => b.onclick = () => { applyStyle(b.dataset.k); document.querySelectorAll('.sty').forEach(x => x.classList.toggle('on', x === b)); });
-  $('#s3d').onchange = e => { S.view3d = e.target.checked; store.set('view3d', S.view3d); if (S.nav && S.pos) navCam(S.pos, true); };
+  $('#s3d').onchange = e => { S.view3d = e.target.checked; store.set('view3d', S.view3d); if (S.nav || S.freeFollow) camRecenter(); };
 };
 $('#setBtn').onclick = () => {
   const st = S.stats;
@@ -856,7 +860,8 @@ function beginNav(simulate) {
   S.nav = true; S.follow = true; S.spoken = {}; S.alerted = new Set(); S.offCount = 0; S.active = null;
   S.userLane = null; S.laneSrc = null; S.laneSideHint = null; S.route.lastIdx = 0; lastStepIdx = -1;
   S.trip = { nailed: 0, missed: 0, saved: 0 }; S.pendingJ = null;
-  drawRoute(0);
+  drawRoute(0); V.along = null; MM.along = null; S._stripKey = null; S._arrowKey = null;
+  keepAwake(true); camRecenter();
   $('#banner').classList.remove('hide'); $('#search').classList.add('hide');
   if (simulate) startSim(); else stopSim();
   renderBottom();
@@ -865,13 +870,14 @@ function beginNav(simulate) {
 }
 function endNav() {
   stopSim();
-  S.nav = false; S.route = null; S.dest = null; S.active = null; S.alts = []; S.stop = null;
+  S.nav = false; S.route = null; S.dest = null; S.active = null; S.alts = []; S.stop = null; MM.along = null; V.along = null;
+  keepAwake(false); S._hold = performance.now() + 950;
   $('#hud').classList.add('hide');
   clearRouteDraw();
   for (const id of ['#banner', '#bottom', '#alert', '#limit', '#recenter']) $(id).classList.add('hide');
   $('#search').classList.remove('hide');
   speechSynthesis?.cancel();
-  map.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, zoom: Math.min(map.getZoom(), 15), duration: 900 });
+  if (!S.freeFollow) map.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, zoom: Math.min(map.getZoom(), 15), duration: 900 });
   layoutFloating();
 }
 function renderBottom(remain, remainT) {
@@ -898,23 +904,79 @@ function layoutFloating() {
   const v = `calc(${bh + 14}px + ${bh ? '0px' : 'var(--sb)'})`;
   $('#speedo').style.bottom = v; $('#fabs').style.bottom = v;
   $('#locate').classList.toggle('hide', S.nav);
-  $('#speedo').classList.toggle('hide', !S.nav);
+  $('#speedo').classList.toggle('hide', !S.nav && !S.freeFollow);
   $('#styleBtn').classList.toggle('hide', S.nav && innerHeight < 760);
 }
 addEventListener('resize', layoutFloating);
 
-function navCam(p, force) {
-  if (!S.follow && !force) return;
-  const kmh = S.speed * 3.6;
+/* ---------------- smooth motion: 60 fps render loop ----------------
+   GPS gives ~1 fix per second. Between fixes we predict where you are
+   (along the route when navigating) and glide the car + camera there. */
+const MM = { p: null, along: null, v: 0, h: 0, t: 0 };      // last GPS fix
+const V = { p: null, along: null, h: 0, z: 16, pitch: 0, t: 0, prog: 0 }; // what's drawn
+const angLerp = (a, b, k) => (a + ((((b - a) % 360) + 540) % 360 - 180) * k + 360) % 360;
+function camTarget() {
+  const kmh = MM.v * 3.6;
   let z = kmh > 100 ? 16.2 : kmh > 70 ? 16.6 : kmh > 40 ? 17.1 : 17.6;
-  if (S._distTo != null && S._distTo < 350) z += .5;
+  if (!S.nav) z = 16.3;
+  if (S.nav && S._distTo != null && S._distTo < 350) z += .5;
   if (!S.view3d) z -= .4;
-  const top = Math.round(innerHeight * (S.view3d ? .42 : .3));
-  map.easeTo({
-    center: ll(p), zoom: z, pitch: S.view3d ? 58 : 0, bearing: S.northUp ? 0 : S.heading,
-    padding: { top, bottom: 90, left: 0, right: 0 }, duration: S.sim ? 280 : 950, easing: t => t, essential: true
-  });
+  const pitch = S.view3d ? (S.nav ? 58 : 45) : 0;
+  const top = S.nav ? Math.round(innerHeight * (S.view3d ? .42 : .3)) : Math.round(innerHeight * (S.view3d ? .25 : 0));
+  const bearing = S.northUp ? 0 : (S.nav || MM.v > 2) ? V.h : map.getBearing();
+  return { zoom: z, pitch, bearing, padding: { top, bottom: S.nav ? 90 : 0, left: 0, right: 0 } };
 }
+function camRecenter() {
+  S.follow = true; $('#recenter').classList.add('hide');
+  if (!V.p) { S._needEase = true; return; }
+  const c = camTarget();
+  V.z = c.zoom; V.pitch = c.pitch;
+  S._hold = performance.now() + 800;
+  map.easeTo({ center: ll(V.p), ...c, duration: 750, essential: true });
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - (V.t || now)) / 1000); V.t = now;
+  if (!MM.p) return;
+  const ext = Math.min(1.5, (now - MM.t) / 1000);
+  let th = MM.h;
+  if (S.nav && S.route && MM.along != null) {
+    const r = S.route, pred = Math.min(r.total, MM.along + MM.v * ext);
+    if (V.along == null || Math.abs(pred - V.along) > 80) V.along = pred;
+    else { V.along = Math.min(r.total, V.along + MM.v * dt); V.along += (pred - V.along) * (1 - Math.exp(-dt * 1.2)); }
+    V.p = pointAt(V.along).p;
+    if (V.along + 20 < r.total) th = bearing(V.p, pointAt(V.along + 25).p);
+  } else {
+    V.along = null;
+    const tgt = MM.v > 1.5 ? offsetM(MM.p, MM.h, MM.v * ext) : MM.p;
+    if (!V.p || hav(V.p, tgt) > 150) V.p = tgt;
+    else { const k = 1 - Math.exp(-dt * 5); V.p = [V.p[0] + (tgt[0] - V.p[0]) * k, V.p[1] + (tgt[1] - V.p[1]) * k]; }
+  }
+  V.h = angLerp(V.h, th, 1 - Math.exp(-dt * (S.nav ? 4 : 3)));
+  setMe(V.p, V.h);
+  if (S._needEase) { S._needEase = false; camRecenter(); return; }
+  const following = S.follow && (S.nav || S.freeFollow);
+  if (following && now > (S._hold || 0)) {
+    const c = camTarget();
+    V.z += (c.zoom - V.z) * (1 - Math.exp(-dt * 1.2));
+    V.pitch += (c.pitch - V.pitch) * (1 - Math.exp(-dt * 2));
+    map.jumpTo({ center: ll(V.p), zoom: V.z, pitch: V.pitch, bearing: c.bearing, padding: c.padding });
+  }
+  if (S.nav && S.route && V.along != null && now - V.prog > 250) { V.prog = now; setProgress(V.along); }
+}
+requestAnimationFrame(frame);
+function setProgress(along) {
+  if (!S.route || !map.getLayer('rem')) return;
+  map.setPaintProperty('rem', 'line-gradient', progGrad(along / S.route.total));
+}
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch { }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.nav) keepAwake(true); });
 
 function snap(p) {
   const r = S.route, c = r.c;
@@ -933,15 +995,15 @@ function snap(p) {
 function onPosition(p, speed, heading, acc) {
   S.pos = p; S.speed = speed || 0; S.acc = acc;
   if (heading != null && !isNaN(heading)) S.heading = heading;
-  setMe(p);
+  MM.p = p; MM.v = S.speed; MM.h = S.heading; MM.t = performance.now();
   const kmh = Math.round(S.speed * 3.6);
   $('#gauge b').textContent = kmh;
   $('#gArc').setAttribute('stroke-dasharray', `${Math.min(1, kmh / 180) * 160.2} 213.6`);
   $('#gArc').style.opacity = kmh ? 1 : 0;
-  if (!S.nav || !S.route) { if (!S._centered && !S.route) { map.jumpTo({ center: ll(p), zoom: 15.5 }); S._centered = true; } return; }
+  if (!S.nav || !S.route) { MM.along = null; if (!S._centered && !S.route) { map.jumpTo({ center: ll(p), zoom: 15.5 }); S._centered = true; } return; }
 
   const r = S.route, sn = snap(p);
-  navCam(p);
+  MM.along = sn.d < 30 ? sn.along : null;
   // speed limit
   let lim = null; const ms = r.maxspeed?.[sn.i];
   if (ms?.speed) lim = ms.unit === 'mph' ? Math.round(ms.speed * 1.609) : ms.speed;
@@ -990,7 +1052,6 @@ function onPosition(p, speed, heading, acc) {
   hazardAlerts(along);
   updAlert(along);
 
-  if (!S._lastDraw || Date.now() - S._lastDraw > 900) { drawRoute(along); S._lastDraw = Date.now(); }
   const remain = Math.max(0, r.total - along), remainT = r.dur * (remain / r.total);
   if (!S._lastBottom || Date.now() - S._lastBottom > 3000) { renderBottom(remain, remainT); S._lastBottom = Date.now(); }
 
@@ -1027,7 +1088,10 @@ function junctionResult(ok) {
 }
 
 function drawManeuverArrow(step, distTo) {
-  const t = step.maneuver.type;
+  const t = step.maneuver.type, show = !(distTo > 450 || t === 'arrive' || t === 'depart' || t === 'new name' || (t === 'continue' && !step.maneuver.modifier?.includes('slight')));
+  const key = show ? step : null;
+  if (S._arrowKey === key) return;
+  S._arrowKey = key;
   if (distTo > 450 || t === 'arrive' || t === 'depart' || t === 'new name' || (t === 'continue' && !step.maneuver.modifier?.includes('slight'))) { setData('arrowLine', EMPTY); setData('arrowHead', EMPTY); return; }
   const a = step._along, pts = slice(Math.max(0, a - 55), Math.min(S.route.total, a + 32));
   if (pts.length < 2) return;
@@ -1063,6 +1127,8 @@ function renderBanner(step, after, distTo, li) {
   if (li && distTo < 3000) {
     box.classList.remove('hide');
     const w = Math.max(40, Math.min(70, Math.floor((Math.min(innerWidth, 560) - 60) / li.n)));
+    const key = `${S.route.steps.indexOf(step)}|${S.userLane}|${w}`;
+    if (S._stripKey !== key) { S._stripKey = key;
     $('#strip').innerHTML = li.lanes.map((l, i) => {
       const ok = li.valid.includes(i);
       const inds = l.indications?.length ? l.indications : ['straight'];
@@ -1072,7 +1138,7 @@ function renderBanner(step, after, distTo, li) {
       }).join('');
       return `<div class="ln ${ok ? 'valid' : ''}" data-i="${i}" style="width:${w}px"><div class="arr">${arrows}</div>${S.userLane === i ? CAR : `<span class="no">${i + 1}</span>`}</div>`;
     }).join('');
-    document.querySelectorAll('.ln').forEach(e => e.onclick = () => setUserLane(+e.dataset.i, li));
+    document.querySelectorAll('.ln').forEach(e => e.onclick = () => setUserLane(+e.dataset.i, li)); }
     const adv = laneAdvice(li), a = $('#laneAdvice');
     a.className = adv.cls;
     if (adv.html) a.innerHTML = adv.html; else a.textContent = adv.text;
@@ -1082,7 +1148,7 @@ function renderBanner(step, after, distTo, li) {
       : S.laneSrc === 'sim' ? 'Demo driver · tap a lane to take over' : 'Lane set by you';
   } else if (distTo < 1500 && ['off ramp', 'fork', 'on ramp'].includes(step.maneuver.type) && sideOf(step.maneuver.modifier)) {
     box.classList.remove('hide');
-    $('#strip').innerHTML = '';
+    $('#strip').innerHTML = ''; S._stripKey = null;
     const a = $('#laneAdvice'); a.className = 'info'; a.textContent = `Get into the far-${sideOf(step.maneuver.modifier)} lane`;
     $('#laneHint').textContent = 'Lane details aren\'t mapped here';
   } else box.classList.add('hide');
@@ -1284,15 +1350,15 @@ function startGPS() {
     lastFix = { p, t: g.timestamp };
     onPosition(p, spd || 0, hd, g.coords.accuracy);
   }, err => { if (err.code === 1) toast('Location is off. Allow it to navigate (the demo works without it)'); },
-  { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+  { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 }
 
 /* ---------------- simulation ---------------- */
-function startSim() { stopSim(); S.sim = { along: 0, mult: 1, last: performance.now(), laneT: 0 }; S.userLane = null; S.sim.timer = setInterval(simTick, 250); }
+function startSim() { stopSim(); S.sim = { along: 0, mult: 1, last: performance.now(), laneT: 0 }; S.userLane = null; S.sim.timer = setInterval(simTick, 1000); }
 function stopSim() { if (S.sim) clearInterval(S.sim.timer); S.sim = null; }
 function simTick() {
   const r = S.route; if (!r || !S.sim) return;
-  const now = performance.now(), dt = Math.min(.5, (now - S.sim.last) / 1000); S.sim.last = now;
+  const now = performance.now(), dt = Math.min(1.5, (now - S.sim.last) / 1000); S.sim.last = now;
   let { i } = pointAt(S.sim.along);
   let v = (r.maxspeed?.[i]?.speed || 80) / 3.6;
   const ns = r.steps.find(s => s._along > S.sim.along + 5);
@@ -1309,6 +1375,7 @@ function simTick() {
     }
   }
   onPosition(pa.p, v, bearing(pa.p, pb.p), 3);
+  if (S.sim) MM.v = v * S.sim.mult;
   if (S.sim && S.sim.along >= r.total) stopSim();
 }
 
