@@ -12,6 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{
   --bg:#05080f;--glass:rgba(14,19,30,.78);--glass2:rgba(28,36,52,.85);--line:rgba(255,255,255,.08);
@@ -214,6 +216,7 @@ select.inp{appearance:none;-webkit-appearance:none}
 .clip .ce{font-size:22px;width:30px;text-align:center;flex:none}.clip b{display:block;font-size:14px}.clip small{color:var(--mut);font-size:11.5px}
 .cb{flex:none;height:38px;min-width:38px;padding:0 10px;border-radius:11px;background:var(--glass2);border:1px solid var(--line);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .cb.recb{background:rgba(239,68,68,.18);color:#fca5a5;border-color:rgba(239,68,68,.35)}.cb.recb.on{background:#dc2626;color:#fff;animation:pulse .8s infinite alternate}
+body.nav .glass,body.nav #alert{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(14,19,30,.94)}
 </style>
 </head>
 <body>
@@ -607,12 +610,14 @@ function labelAlts() {
   if (calm !== a[0] && calm.dur < a[0].dur * 1.3) calm.tag = 'Easiest';
 }
 async function startRoute(dest, { simulate = false } = {}) {
+  const tok = S._rtTok = (S._rtTok || 0) + 1;
   S.dest = dest; S.stop = null;
   const from = dest.from || S.pos || [map.getCenter().lat, map.getCenter().lng];
   toast('Finding routes…');
   let rts;
   try { rts = await fetchRoutes([from, [dest.lat, dest.lon]], { alts: true }); }
-  catch (e) { toast('Routing failed: ' + e.message); return; }
+  catch (e) { if (tok === S._rtTok) toast('Routing failed: ' + e.message); return; }
+  if (tok !== S._rtTok || S.nav) return;
   hideToast();
   S.alts = rts.map(prepRoute); labelAlts();
   emit('routes', { alts: S.alts, dest });
@@ -621,6 +626,7 @@ async function startRoute(dest, { simulate = false } = {}) {
   showPreview(dest, simulate);
   overview();
   await loadPOIs();
+  if (tok !== S._rtTok || !S.route) return;
   if (!S.nav) renderPreviewCards();
   computeMissCosts(S.route, 6);
 }
@@ -730,11 +736,13 @@ function saveFav(k, d) {
 /* ---------------- speed cameras + Salik gates (OSM) ---------------- */
 const isToll = p => p.tags.highway === 'toll_gantry' || p.tags.barrier === 'toll_booth';
 async function loadPOIs() {
+  const alts = S.alts;
   const b = bounds(S.alts.flatMap(r => r.c)), p = .01;
   const bb = `${b[1] - p},${b[0] - p},${b[3] + p},${b[2] + p}`;
   const q = `[out:json][timeout:25];(node["highway"="speed_camera"](${bb});node["enforcement"~"maxspeed|traffic_signals|average_speed"](${bb});relation["enforcement"="maxspeed"](${bb});node["highway"="toll_gantry"](${bb});way["highway"="toll_gantry"](${bb});node["barrier"="toll_booth"](${bb}););out tags center;`;
   let els = [];
   try { const r = await fetch(CFG.overpass, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); els = (await r.json()).elements || []; } catch { }
+  if (S.alts !== alts && !S.nav) return;
   const pts = els.map(e => ({ id: 'osm' + e.id, lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, tags: e.tags || {} })).filter(p => p.lat);
   S.camPts = pts.filter(p => !isToll(p)); S.tollPts = pts.filter(isToll);
   for (const r of S.alts) { r.camN = countOn(r, allCams()); r.tollN = countOn(r, S.tollPts); }
@@ -1084,6 +1092,7 @@ let beepCtx;
 function beep(f = 880) {
   try {
     beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (beepCtx.state === 'suspended') beepCtx.resume();
     const o = beepCtx.createOscillator(), g = beepCtx.createGain(); o.frequency.value = f; o.connect(g); g.connect(beepCtx.destination);
     g.gain.setValueAtTime(.15, beepCtx.currentTime); g.gain.exponentialRampToValueAtTime(.001, beepCtx.currentTime + .25); o.start(); o.stop(beepCtx.currentTime + .25);
   } catch { }
@@ -1095,9 +1104,9 @@ function beginNav(simulate) {
   if (!S.route) return;
   S.nav = true; S.follow = true; S.spoken = {}; S.alerted = new Set(); S.offCount = 0; S.active = null;
   S.userLane = null; S.laneSrc = null; S.laneSideHint = null; S.route.lastIdx = 0; lastStepIdx = -1;
-  S.trip = { nailed: 0, missed: 0, saved: 0 }; S.pendingJ = null;
+  S.trip = { nailed: 0, missed: 0, saved: 0 }; S.pendingJ = null; S._along = null;
   drawRoute(0); V.along = null; MM.along = null; S._stripKey = null; S._arrowKey = null;
-  keepAwake(true); camRecenter();
+  keepAwake(true); camRecenter(); document.body.classList.add('nav');
   emit('navstart', { route: S.route, dest: S.dest, sim: !!simulate });
   $('#banner').classList.remove('hide'); $('#search').classList.add('hide');
   if (simulate) startSim(); else stopSim();
@@ -1107,8 +1116,9 @@ function beginNav(simulate) {
 }
 function endNav() {
   stopSim();
+  S._rtTok = (S._rtTok || 0) + 1;
   S.nav = false; S.route = null; S.dest = null; S.active = null; S.alts = []; S.stop = null; MM.along = null; V.along = null;
-  keepAwake(false); S._hold = performance.now() + 950;
+  keepAwake(false); S._hold = performance.now() + 950; document.body.classList.remove('nav');
   emit('navend', {});
   $('#hud').classList.add('hide');
   clearRouteDraw();
@@ -1181,7 +1191,7 @@ function frame(now) {
   if (S.nav && S.route && MM.along != null) {
     const r = S.route, pred = Math.min(r.total, MM.along + MM.v * ext);
     if (V.along == null || Math.abs(pred - V.along) > 80) V.along = pred;
-    else { V.along = Math.min(r.total, V.along + MM.v * dt); V.along += (pred - V.along) * (1 - Math.exp(-dt * 1.2)); }
+    else { const fwd = V.along + MM.v * dt, corr = (pred - fwd) * (1 - Math.exp(-dt * 1.2)); V.along = Math.min(r.total, fwd + Math.max(corr, -MM.v * dt * .85)); }
     V.p = pointAt(V.along).p;
     if (V.along + 20 < r.total) th = bearing(V.p, pointAt(V.along + 25).p);
   } else {
@@ -1210,7 +1220,7 @@ function setProgress(along) {
 let wakeLock = null;
 async function keepAwake(on) {
   try {
-    if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); }
+    if (on && 'wakeLock' in navigator && !wakeLock) { const wl = await navigator.wakeLock.request('screen'); if (!S.nav || wakeLock) { wl.release(); return; } wakeLock = wl; wl.addEventListener('release', () => { if (wakeLock === wl) wakeLock = null; }); }
     if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
   } catch { }
 }
@@ -1292,7 +1302,12 @@ function onPosition(p, speed, heading, acc) {
   updAlert(along);
 
   const remain = Math.max(0, r.total - along), remainT = r.dur * (remain / r.total);
-  if (!S._lastBottom || Date.now() - S._lastBottom > 3000) { renderBottom(remain, remainT); S._lastBottom = Date.now(); }
+  if (!S._lastBottom || Date.now() - S._lastBottom > 3000) {
+    const eta = $('#bottom .eta');
+    if (eta && $('#endN')) { eta.textContent = clock(remainT); $('#bottom .navrow .mut').innerHTML = `${fmtTime(remainT)} · ${fd(remain)}${S.sim ? ' · <span style="color:#a78bfa">DEMO</span>' : ''}`; $('#bottom .prog i').style.width = Math.round(100 * (1 - remain / r.total)) + '%'; }
+    else renderBottom(remain, remainT);
+    S._lastBottom = Date.now();
+  }
 
   if (next.maneuver.type === 'arrive' && distTo < 25) {
     if (next._final) arrived();
@@ -1303,7 +1318,6 @@ function arrived() {
   const wasSim = !!S.sim, t = S.trip;
   if (S.pendingJ) junctionResult(true);
   S.nav = false; stopSim();
-  say(T().arrive(), true, ['arrive']);
   if (!wasSim && S.pos) { S.parked = { lat: S.pos[0], lon: S.pos[1], t: Date.now() }; store.set('parked', S.parked); drawParked(); }
   store.set('stats', S.stats);
   const tot = t.nailed + t.missed;
@@ -1314,6 +1328,7 @@ function arrived() {
     ${!wasSim ? '<div class="mut" style="margin-top:8px">🚗 We saved where you parked</div>' : ''}
     <button class="btn pri" style="width:100%;margin-top:16px" onclick="closeSheet()">Done</button></div>`);
   endNav();
+  say(T().arrive(), true, ['arrive']);
 }
 function junctionResult(ok) {
   const s = S.pendingJ?.s; S.pendingJ = null; if (!s) return;
@@ -1415,8 +1430,9 @@ function speakLogic(si, step, d, li, kmh) {
   const stepLen = step._along - (S.route.steps[si - 1]?._along ?? 0);
   for (let k = 0; k < marks.length; k++) {
     const m = marks[k];
-    if (d <= m && !sp[k] && (stepLen > m * 1.15 || k === marks.length - 1)) {
-      for (let j = 0; j <= k; j++) sp[j] = true;
+    if (d <= m && !sp[m] && (stepLen > m * 1.15 || k === marks.length - 1)) {
+      for (const mm of [2000, 800, 300, 60]) if (mm >= m) sp[mm] = true;
+      if (k === marks.length - 1) sp[60] = true;
       if (step.maneuver.type === 'arrive') { if (k < marks.length - 1) say((S.vp.style === 'habibi' ? 'Almost there, ' : S.vp.style === 'hype' ? 'Nearly there! ' : '') + `${step._final ? (S.vp.style === 'calm' || S.vp.style === 'instructor' ? 'Your destination' : 'your destination') : S.stop?.name || 'your stop'} is in ${spokenDist(d)}.`.replace(/^./, c => S.vp.style === 'calm' || S.vp.style === 'instructor' ? c.toUpperCase() : c)); return; }
       const t = T(), brief = S.vp.verb === 'brief';
       let ins = instr(step); if (brief) ins = ins.replace(/ toward .*/, '').replace(/ \([^)]*\)/g, '');
@@ -1476,10 +1492,12 @@ async function reroute(msg, planned = false) {
   S.lastReroute = Date.now(); S.offCount = 0;
   if (S.pendingJ && !planned) junctionResult(false);
   toast(msg.replace('.', '…')); say(msg, true, planned ? null : ['name', 'attention']);
-  const pts = [S.pos, ...(S.stop ? [[S.stop.lat, S.stop.lon]] : []), [S.dest.lat, S.dest.lon]];
+  const dest = S.dest; if (!dest || !S.pos) return;
+  const pts = [S.pos, ...(S.stop ? [[S.stop.lat, S.stop.lon]] : []), [dest.lat, dest.lon]];
   try {
     const rts = await fetchRoutes(pts);
-    S.route = prepRoute(rts[0]); S.alts = [S.route]; S.spoken = {}; lastStepIdx = -1; S._along = 0;
+    if (!S.nav || S.dest !== dest) return;
+    S.route = prepRoute(rts[0]); S.alts = [S.route]; S.spoken = {}; lastStepIdx = -1; S._along = 0; S._stripKey = null; S._arrowKey = null;
     if (S.sim) S.sim.along = 0;
     drawRoute(0); setPOIs();
   } catch { toast('Could not reroute. Check your connection'); }
@@ -1685,8 +1703,12 @@ $('#demoCard').onclick = () => {
 /* ---------------- boot ---------------- */
 loadClips(); pruneReports(); drawReports(); drawParked(); renderCats(); layoutFloating(); startGPS();
 setInterval(() => { pruneReports(); drawReports(); }, 60000);
-addEventListener('touchend', function u() { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { } }, { once: true });
+addEventListener('touchend', function u() { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { } try { beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)(); beepCtx.resume(); } catch { } }, { once: true });
 
 </script>
+<script src="freedrive.js"></script>
+<script src="history.js"></script>
+<script src="pwa.js"></script>
+<script src="arabic.js"></script>
 </body>
 </html>
