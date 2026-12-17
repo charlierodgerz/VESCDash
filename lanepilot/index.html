@@ -217,6 +217,7 @@ select.inp{appearance:none;-webkit-appearance:none}
 .cb{flex:none;height:38px;min-width:38px;padding:0 10px;border-radius:11px;background:var(--glass2);border:1px solid var(--line);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .cb.recb{background:rgba(239,68,68,.18);color:#fca5a5;border-color:rgba(239,68,68,.35)}.cb.recb.on{background:#dc2626;color:#fff;animation:pulse .8s infinite alternate}
 body.nav .glass,body.nav #alert{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(14,19,30,.94)}
+.pvx{display:flex;gap:8px;margin-top:10px}.pvx:empty{display:none}.pvx>*{flex:1}
 </style>
 </head>
 <body>
@@ -674,6 +675,7 @@ function showPreview(dest, simulate) {
     <div class="rcards" id="rcards"></div>
     <label class="tog"><input type="checkbox" class="sw sm" id="avoidT" ${S.avoidToll ? 'checked' : ''}><span>Avoid Salik / tolls</span></label>
     <div id="brief"></div>
+    <div id="pvExtra" class="pvx"></div>
     <div class="row" style="margin-top:12px">
       <button class="btn sq red" id="cancelR" aria-label="Cancel">✕</button>
       <button class="btn" id="simR"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>Demo</button>
@@ -686,6 +688,7 @@ function showPreview(dest, simulate) {
   $('#favW').onclick = () => saveFav('work', dest);
   $('#avoidT').onchange = e => { S.avoidToll = e.target.checked; store.set('avoidToll', S.avoidToll); startRoute(dest); };
   renderPreviewCards(); renderBrief();
+  emit('preview', { el: $('#pvExtra'), dest });
   layoutFloating();
   if (simulate) setTimeout(() => { if (!S.nav && S.dest === dest) beginNav(true); }, 1800);
 }
