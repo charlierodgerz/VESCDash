@@ -37,13 +37,27 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
 svg{display:block}
 
 /* ---------- idle / search ---------- */
-#search{position:fixed;left:12px;right:12px;top:calc(var(--st) + 12px);z-index:20;max-width:560px;margin:0 auto}
-#qWrap{display:flex;align-items:center;gap:10px;border-radius:18px;padding:0 8px 0 16px;height:56px}
+#search{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:600px;margin:0 auto;padding:8px 14px calc(var(--sb) + 14px);border-radius:28px 28px 0 0;
+  background:linear-gradient(180deg,rgba(18,24,38,.92),rgba(9,13,22,.97));border:1px solid var(--line);border-bottom:0;box-shadow:0 -12px 40px rgba(0,0,0,.5);
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);transition:transform .25s}
+#search.typing{bottom:auto;top:0;border-radius:0 0 28px 28px;padding-top:calc(var(--st) + 12px);max-height:100vh}
+#search.typing .grab,#search.typing #dockHead{display:none}
+#dockHead{display:flex;align-items:center;gap:12px;margin:2px 2px 12px}
+#hello{font-size:22px;font-weight:900;letter-spacing:-.6px}
+#helloSub{font-size:13px;margin-top:1px}
+.logo{flex:none;filter:drop-shadow(0 6px 14px rgba(79,70,229,.45))}
+.vig{position:fixed;left:0;right:0;top:0;height:calc(var(--st) + 90px);z-index:5;pointer-events:none;background:linear-gradient(rgba(5,8,15,.65),rgba(5,8,15,0))}
+.fgroup{display:flex;flex-direction:column;border-radius:20px;overflow:hidden}
+.fgroup .fab{border-radius:0;width:52px;height:50px}
+.fgroup .fab+.fab{border-top:1px solid var(--line)}
+.fgroup .fab.hide+.fab{border-top:0}
+#qWrap{display:flex;align-items:center;gap:10px;border-radius:16px;padding:0 8px 0 16px;height:54px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+#qWrap:focus-within{border-color:var(--acc);background:rgba(59,130,246,.1)}
 #qWrap svg{flex:none;opacity:.7}
 #q{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--txt);font:600 17px Inter,sans-serif;outline:none}
 #q::placeholder{color:#a9b4c8;font-weight:500}
 #qClear{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--mut)}
-#results{margin-top:8px;border-radius:18px;overflow:hidden;max-height:60vh;overflow-y:auto}
+#results{margin-top:8px;border-radius:16px;overflow:hidden;max-height:62vh;overflow-y:auto;background:rgba(0,0,0,.25)}
 .res{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .res:last-child{border-bottom:0}
 .res .ri{width:36px;height:36px;border-radius:12px;background:var(--glass2);display:flex;align-items:center;justify-content:center;flex:none}
@@ -51,7 +65,7 @@ svg{display:block}
 .res small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .res .t{min-width:0;flex:1}
 .sec{padding:10px 14px 4px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
-#demoCard{margin-top:10px;border-radius:18px;padding:14px 16px;display:flex;gap:14px;align-items:center;width:100%;text-align:left}
+#demoCard{margin-top:12px;background:linear-gradient(135deg,rgba(37,99,235,.22),rgba(124,58,237,.18));border:1px solid rgba(129,140,248,.25);border-radius:18px;padding:14px 16px;display:flex;gap:14px;align-items:center;width:100%;text-align:left}
 #demoCard .play{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 18px rgba(99,102,241,.5)}
 #demoCard b{display:block;font-size:15px}#demoCard small{color:var(--mut);font-size:12.5px}
 
@@ -183,6 +197,7 @@ label.set small{display:block;color:var(--mut);font-size:12px;font-weight:500;ma
 #cats{display:flex;gap:8px;overflow-x:auto;margin:10px -12px 0;padding:0 12px 4px;scrollbar-width:none}
 #cats::-webkit-scrollbar{display:none}
 .cat{flex:none;height:40px;padding:0 14px;border-radius:20px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cat.glass{background:rgba(255,255,255,.07);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .cat.saved{background:rgba(4,120,87,.85);border-color:rgba(74,222,128,.4)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
 .stats div{background:var(--glass2);border-radius:16px;padding:12px 6px;text-align:center;border:1px solid var(--line)}
@@ -224,15 +239,23 @@ body.nav .glass,body.nav #alert{backdrop-filter:none;-webkit-backdrop-filter:non
 <div id="map"></div>
 
 <!-- idle: search -->
+<div class="vig"></div>
 <div id="search">
-  <div id="qWrap" class="glass">
+  <div class="grab"></div>
+  <div id="dockHead">
+    <svg class="logo" width="34" height="34" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+      <path d="M11 33V7M29 33V7" stroke="rgba(255,255,255,.45)" stroke-width="2.2" stroke-linecap="round"/><path d="M20 33v-6M20 22v-5M20 12V7" stroke="rgba(255,255,255,.45)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M15 31c0-8 2-12 9-16" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M21 11.5l6.5 1.5-2.6 6z" fill="#fff"/></svg>
+    <div class="grow"><div id="hello">Good evening</div><div id="helloSub" class="mut">Where are we going?</div></div>
+  </div>
+  <div id="qWrap">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="q" placeholder="Where to?" autocomplete="off" enterkeyhint="search" spellcheck="false">
     <button id="qClear" class="hide" aria-label="Clear">✕</button>
   </div>
-  <div id="results" class="glass hide"></div>
+  <div id="results" class="hide"></div>
   <div id="cats"></div>
-  <button id="demoCard" class="glass">
+  <button id="demoCard">
     <span class="play"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z"/></svg></span>
     <span><b>Try the demo drive</b><small>Dubai Marina → Dubai Mall · simulated, with lane guidance</small></span>
   </button>
@@ -272,10 +295,11 @@ body.nav .glass,body.nav #alert{backdrop-filter:none;-webkit-backdrop-filter:non
 <div id="fabs">
   <button class="fab glass" id="compass" title="North / heading up"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 2l4.5 11h-9z" fill="#ef4444"/><path d="M13 24l-4.5-11h9z" fill="#e2e8f0"/></svg></button>
   <button class="fab glass hide" id="recenter" title="Re-center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#60a5fa"><path d="M12 2L4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg></button>
-  <button class="fab glass" id="locate" title="My location"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
-  <button class="fab glass" id="styleBtn" title="Map style"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
-  <button class="fab glass" id="muteBtn" title="Voice"></button>
-  <button class="fab glass" id="setBtn" title="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <div class="fgroup glass"><button class="fab" id="locate" title="My location"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button class="fab" id="styleBtn" title="Map style"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+  <button class="fab" id="muteBtn" title="Voice"></button>
+  <button class="fab" id="setBtn" title="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5ecf6" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
   <button class="fab report" id="repBtn" title="Report"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 
@@ -690,7 +714,7 @@ function showPreview(dest, simulate) {
   renderPreviewCards(); renderBrief();
   emit('preview', { el: $('#pvExtra'), dest });
   layoutFloating();
-  if (simulate) setTimeout(() => { if (!S.nav && S.dest === dest) beginNav(true); }, 1800);
+  if (simulate) setTimeout(() => { if (!S.nav && S.dest === dest && $('#sheet').classList.contains('hide')) beginNav(true); }, 1800);
 }
 function renderPreviewCards() {
   const box = $('#rcards'); if (!box || !S.route) return;
@@ -1156,7 +1180,10 @@ function renderBottom(remain, remainT) {
   layoutFloating();
 }
 function layoutFloating() {
-  const bh = $('#bottom').classList.contains('hide') ? 0 : $('#bottom').offsetHeight;
+  const sr = $('#search'), dock = !sr.classList.contains('hide') && !sr.classList.contains('typing') ? sr.offsetHeight : 0;
+  const bh = $('#bottom').classList.contains('hide') ? dock : $('#bottom').offsetHeight;
+  $('#toast').style.bottom = `calc(${bh + 18}px + ${bh ? '0px' : 'var(--sb)'})`;
+  $('#compass').classList.toggle('hide', !S.nav && !S.freeFollow && Math.abs(map.getBearing()) < 2 && map.getPitch() < 5);
   const v = `calc(${bh + 14}px + ${bh ? '0px' : 'var(--sb)'})`;
   $('#speedo').style.bottom = v; $('#fabs').style.bottom = v;
   $('#locate').classList.toggle('hide', S.nav);
@@ -1164,6 +1191,8 @@ function layoutFloating() {
   $('#styleBtn').classList.toggle('hide', S.nav && innerHeight < 760);
 }
 addEventListener('resize', layoutFloating);
+try { const ro = new ResizeObserver(() => layoutFloating()); ro.observe($('#search')); ro.observe($('#bottom')); } catch { }
+map.on('rotateend', () => layoutFloating()); map.on('pitchend', () => layoutFloating());
 
 /* ---------------- smooth motion: 60 fps render loop ----------------
    GPS gives ~1 fix per second. Between fixes we predict where you are
@@ -1589,9 +1618,15 @@ function drawParked() {
   renderCats();
 }
 window.clearParked = () => { S.parked = null; store.set('parked', null); drawParked(); renderCats(); document.querySelectorAll('.maplibregl-popup').forEach(p => p.remove()); };
+function renderHello() {
+  const h = new Date().getHours(), n = S.vp?.name ? `, ${S.vp.name}` : '';
+  $('#hello').textContent = (h < 5 ? 'Late drive' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + n;
+  const m = Math.round(S.stats.saved / 60);
+  $('#helloSub').innerHTML = m >= 1 ? `🎯 LanePilot has saved you <b style="color:#4ade80">${m} min</b> · ${S.stats.nailed} junctions nailed` : 'Where are we going? I\'ll get you in the right lane.';
+}
 function renderCats() {
+  renderHello();
   const st = S.stats, chips = [];
-  if (st.saved >= 60) chips.push(`<button class="cat glass saved" data-x="stats">🎯 ${Math.round(st.saved / 60)} min saved</button>`);
   chips.push(`<button class="cat glass" data-x="home">🏠 ${S.home ? 'Home' : 'Set home'}</button>`);
   chips.push(`<button class="cat glass" data-x="work">💼 ${S.work ? 'Work' : 'Set work'}</button>`);
   if (S.parked) chips.push(`<button class="cat glass" data-x="car">🚗 My car</button>`);
@@ -1664,8 +1699,8 @@ function showRecents() {
   box.classList.remove('hide');
   box.querySelectorAll('[data-r]').forEach(e => e.onclick = () => chooseDest(S.recent[+e.dataset.r]));
 }
-$('#q').addEventListener('focus', () => { if (!$('#q').value.trim()) showRecents(); $('#demoCard').classList.add('hide'); $('#cats').classList.add('hide'); });
-$('#q').addEventListener('blur', () => setTimeout(() => { if (!$('#q').value.trim()) { $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); $('#cats').classList.remove('hide'); } }, 200));
+$('#q').addEventListener('focus', () => { $('#search').classList.add('typing'); if (!$('#q').value.trim()) showRecents(); $('#demoCard').classList.add('hide'); $('#cats').classList.add('hide'); });
+$('#q').addEventListener('blur', () => setTimeout(() => { if (!$('#q').value.trim()) { $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); $('#cats').classList.remove('hide'); $('#search').classList.remove('typing'); } }, 200));
 $('#q').addEventListener('input', e => {
   clearTimeout(qT);
   const v = e.target.value.trim();
@@ -1674,7 +1709,7 @@ $('#q').addEventListener('input', e => {
   qT = setTimeout(() => search(v), 350);
 });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qT); search(e.target.value.trim(), true); } });
-$('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').classList.add('hide'); $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); $('#cats').classList.remove('hide'); };
+$('#qClear').onclick = () => { $('#q').value = ''; $('#qClear').classList.add('hide'); $('#results').classList.add('hide'); $('#demoCard').classList.remove('hide'); $('#cats').classList.remove('hide'); $('#search').classList.remove('typing'); $('#q').blur(); };
 async function geocode(v, c, signal, allowNominatim) {
   // Photon: free OSM search made for search-as-you-type, biased to where you are
   try {
@@ -1716,7 +1751,7 @@ async function search(v, enter) {
   } catch (e) { if (e.name !== 'AbortError') toast(enter ? 'Search failed. Check your connection, or long-press the map to drop a pin' : 'Press Search to look it up'); }
 }
 function chooseDest(d) {
-  $('#results').classList.add('hide'); $('#q').blur(); $('#q').value = ''; $('#qClear').classList.add('hide');
+  $('#results').classList.add('hide'); $('#q').blur(); $('#q').value = ''; $('#qClear').classList.add('hide'); $('#search').classList.remove('typing'); $('#demoCard').classList.remove('hide'); $('#cats').classList.remove('hide');
   if (!d.from) {
     S.recent = [d, ...S.recent.filter(x => x.name !== d.name || Math.abs(x.lat - d.lat) > 1e-4)].slice(0, 6);
     store.set('recent', S.recent);
@@ -1738,5 +1773,6 @@ addEventListener('touchend', function u() { try { speechSynthesis.speak(new Spee
 <script src="history.js"></script>
 <script src="pwa.js"></script>
 <script src="arabic.js"></script>
+<script src="share.js"></script>
 </body>
 </html>
