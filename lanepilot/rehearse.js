@@ -134,18 +134,19 @@ body.lp-reh #bottom,body.lp-reh #fabs,body.lp-reh #speedo,body.lp-reh #search,bo
   }
 
   function onDrag(e) { if (R.on && e.originalEvent) stop(true); }
+  function onTouch() { if (R.on) stop(true); }
   function start() {
     if (R.on || !S.route || !crit().length) return;
     R.on = true; R.ff = S.freeFollow; S.freeFollow = false;
     document.body.classList.add('lp-reh');
     R.card = document.createElement('div'); R.card.id = 'rhCard'; document.body.appendChild(R.card);
-    map.on('movestart', onDrag);
+    map.on('movestart', onDrag); map.getCanvasContainer().addEventListener('pointerdown', onTouch, true);
     go(0);
   }
   function stop(restore) {
     if (!R.on) return;
     R.on = false; R.tok++; cancelAnimationFrame(R.raf);
-    map.off('movestart', onDrag);
+    map.off('movestart', onDrag); map.getCanvasContainer().removeEventListener('pointerdown', onTouch, true);
     try { speechSynthesis.cancel(); } catch { }
     clearArrow(); R.card?.remove(); R.card = null;
     document.body.classList.remove('lp-reh');

@@ -9,7 +9,7 @@
       t1: 'Never miss your exit again', b1: 'LanePilot tells you <b>exactly which lane</b> to be in — before every tricky junction, not when it’s too late.',
       t2: 'Know what a mistake costs', b2: 'See the price of a missed exit before it happens, and get a <b>lane briefing</b> before you even leave.',
       t3: 'Your co‑pilot, your way', b3: 'Pick a personality. Tap to hear it. You can even <b>record a loved one’s voice</b> for the alerts.',
-      t4: 'Set up in 5 seconds', name: 'What should I call you?', ph: 'Your first name', voice: 'Voice guidance', voiceS: 'Spoken lane & camera alerts',
+      t4: 'Set up in 5 seconds', name: 'What should I call you?', ph: 'Your first name', voice: 'Voice guidance', voiceS: 'Spoken lane & camera alerts', priv: 'No account needed. Everything stays on your phone.',
       miss: 'Miss it', brief: 'Lane briefing', b1l: 'Exit 41 · keep right 2 lanes', b2l: 'Salik gate · AED 4', b3l: '2 speed cameras',
       more: 'More voice options', hi: n => n ? `Nice to meet you, ${n}. Let's go.` : "Let's go.",
       wn: "What's new in LanePilot 2.0", wnL: ['🗣️ Describe how your co‑pilot talks — in your own words', '🎙️ Record a loved one’s voice for alerts', '📷 Camera alerts even without a route', '⏱️ Trip history with minutes saved'], ok: 'Got it'
@@ -19,7 +19,7 @@
       t1: 'لا تفوّت مخرجك أبداً', b1: 'يخبرك LanePilot <b>بالمسار الصحيح بالضبط</b> قبل كل تقاطع صعب، وليس بعد فوات الأوان.',
       t2: 'اعرف كم يكلفك الخطأ', b2: 'شاهد ثمن تفويت المخرج قبل حدوثه، واحصل على <b>ملخص المسارات</b> قبل أن تنطلق.',
       t3: 'مساعدك على طريقتك', b3: 'اختر الشخصية واضغط لتسمعها. يمكنك أيضاً <b>تسجيل صوت شخص تحبه</b> للتنبيهات.',
-      t4: 'جاهز في 5 ثوانٍ', name: 'بماذا أناديك؟', ph: 'اسمك الأول', voice: 'التوجيه الصوتي', voiceS: 'تنبيهات المسارات والكاميرات',
+      t4: 'جاهز في 5 ثوانٍ', name: 'بماذا أناديك؟', ph: 'اسمك الأول', voice: 'التوجيه الصوتي', voiceS: 'تنبيهات المسارات والكاميرات', priv: 'بدون حساب. كل بياناتك تبقى على هاتفك.',
       miss: 'إذا فاتك', brief: 'ملخص المسارات', b1l: 'مخرج 41 · انتقل مسارين يميناً', b2l: 'بوابة سالك · 4 درهم', b3l: 'كاميرتا سرعة',
       more: 'خيارات صوت أكثر', hi: n => n ? `Nice to meet you, ${n}. Let's go.` : "Let's go.",
       wn: 'الجديد في LanePilot 2.0', wnL: ['🗣️ صف طريقة كلام مساعدك بكلماتك', '🎙️ سجّل صوت شخص تحبه للتنبيهات', '📷 تنبيهات الكاميرات بدون مسار', '⏱️ سجل الرحلات والدقائق الموفّرة'], ok: 'تمام'
@@ -42,7 +42,7 @@
 #onb .trk{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;min-height:0}
 #onb .trk::-webkit-scrollbar{display:none}
 #onb .sl{flex:0 0 100%;width:100%;scroll-snap-align:center;scroll-snap-stop:always;overflow-y:auto;padding:6px 24px 10px;display:flex;flex-direction:column}
-#onb .art{flex:none;height:min(36vh,290px);display:flex;align-items:center;justify-content:center;margin:4px 0 14px}
+#onb .art{flex:none;height:min(40vh,330px);display:flex;align-items:center;justify-content:center;margin:4px 0 14px}
 #onb .art svg{height:100%;width:auto;max-width:100%;overflow:visible}
 #onb h1{font-size:clamp(27px,8vw,34px);line-height:1.08;font-weight:850;letter-spacing:-.9px;margin:0 0 10px}
 #onb h1 em{font-style:normal;background:linear-gradient(90deg,#60a5fa,#22c55e);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -71,7 +71,9 @@
 #onb .sw{flex:none;width:51px;height:31px;border-radius:16px;background:rgba(255,255,255,.16);position:relative;transition:background .25s}
 #onb .sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .25s}
 #onb .tg[aria-checked=true] .sw{background:#22c55e}#onb .tg[aria-checked=true] .sw::after{transform:translateX(20px)}
-#onb .art4{height:min(18vh,150px)}
+#onb .art4{height:min(20vh,170px)}
+#onb .sl>:first-child{margin-top:auto}#onb .sl>:last-child{margin-bottom:auto}
+#onb .priv{font-size:13px;color:#93a0b8;margin-top:12px;display:flex;gap:6px;align-items:center}
 @keyframes onbCar{0%,12%{transform:translate(0,0)}55%,100%{transform:translate(120px,-78px)}}
 @keyframes onbFade{0%,40%{opacity:0}60%,100%{opacity:1}}
 @keyframes onbPulse{0%,100%{opacity:.55}50%{opacity:1}}
@@ -84,9 +86,9 @@
 #onb .bar{transform-box:fill-box;transform-origin:center;animation:onbBar 1.1s ease-in-out infinite}
 #onb .float{animation:onbFloat 3s ease-in-out infinite}
 #onb .flow{animation:onbDash 1s linear infinite}
-#wnew{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 160px);z-index:45;max-width:420px;margin:0 auto;border-radius:24px;padding:16px 16px 12px;
+#wnew{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 78px);z-index:45;max-width:420px;margin:0 auto;border-radius:24px;padding:16px 16px 12px;
  background:rgba(14,19,30,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 50px rgba(0,0,0,.6);color:#f3f6fb;font-family:Inter,system-ui,sans-serif;animation:wnIn .45s cubic-bezier(.2,1.3,.4,1)}
-@keyframes wnIn{from{opacity:0;transform:translateY(30px) scale(.96)}}
+@keyframes wnIn{from{opacity:0;transform:translateY(-24px) scale(.96)}}
 #wnew h3{margin:0 40px 8px 0;font-size:18px;font-weight:800;letter-spacing:-.4px}
 #wnew h3 span{font-size:11px;font-weight:800;background:#3b82f6;border-radius:8px;padding:3px 7px;margin-inline-end:8px;vertical-align:2px;letter-spacing:.04em}
 #wnew ul{list-style:none;margin:0;padding:0}#wnew li{padding:6px 0;font-size:14.5px;color:#c9d2e3;font-weight:500}
@@ -101,7 +103,6 @@
    <linearGradient id="ogG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#22c55e" stop-opacity="0"/><stop offset=".55" stop-color="#22c55e" stop-opacity=".35"/><stop offset="1" stop-color="#22c55e" stop-opacity=".6"/></linearGradient>
    <linearGradient id="ogR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2335"/><stop offset="1" stop-color="#111827"/></linearGradient>
    <filter id="ogF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
-   <path d="M200 120 C210 70 240 40 300 10 L300 60 C268 78 252 100 248 120Z" fill="#1b2335"/>
    <rect x="30" y="0" width="240" height="300" rx="18" fill="url(#ogR)"/>
    <rect x="30" y="0" width="240" height="300" rx="18" fill="none" stroke="rgba(255,255,255,.08)"/>
    <rect class="glow" x="152" y="8" width="114" height="200" rx="12" fill="url(#ogG)"/>
@@ -134,7 +135,7 @@
    <circle cx="150" cy="130" r="58" fill="url(#ogM2)"/><circle cx="150" cy="130" r="58" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
    <rect x="135" y="94" width="30" height="50" rx="15" fill="#fff"/><path d="M124 128a26 26 0 0 0 52 0M150 154v12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
   const wheel = `<svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="ogW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#22c55e"/></linearGradient></defs>
-   <circle class="glow" cx="80" cy="80" r="76" fill="#22c55e" opacity=".15"/><circle cx="80" cy="80" r="56" fill="url(#ogW)"/>
+   <circle class="glow" cx="80" cy="80" r="76" fill="#22c55e" fill-opacity=".18"/><circle cx="80" cy="80" r="56" fill="url(#ogW)"/>
    <circle cx="80" cy="80" r="34" fill="none" stroke="#fff" stroke-width="8"/><circle cx="80" cy="80" r="9" fill="#fff"/>
    <path d="M46 80h25M89 80h25M80 89v25" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>`;
 
@@ -161,7 +162,7 @@
      <section class="sl" aria-label="3 / 4"><div class="art">${mic}</div><h1>${t.t3}</h1><p>${t.b3}</p><div class="chips" role="group">${chips}</div><button class="moreV">${t.more} →</button></section>
      <section class="sl" aria-label="4 / 4"><div class="art art4">${wheel}</div><h1>${t.t4}</h1>
       <div class="card"><label class="fld"><span>${t.name}</span><input type="text" id="onbName" maxlength="24" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" placeholder="${t.ph}" value="${E(S.vp.name || '')}"></label>
-       <button class="tg" role="switch" aria-checked="${!!S.voice}"><span><b>${t.voice}</b><small>${t.voiceS}</small></span><i class="sw"></i></button></div></section>
+       <button class="tg" role="switch" aria-checked="${!!S.voice}"><span><b>${t.voice}</b><small>${t.voiceS}</small></span><i class="sw"></i></button></div><div class="priv"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>${t.priv}</div></section>
     </div>
     <div class="bot"><div class="dots">${'<span></span>'.repeat(4)}</div><button class="cta">${t.next}</button><button class="demo" hidden>${t.demo}</button></div>`;
     document.body.appendChild(o);

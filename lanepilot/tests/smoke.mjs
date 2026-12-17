@@ -90,6 +90,7 @@ try {
   pg.on('console', m => { if (m.type() === 'error' && !/GL Driver|Failed to load resource|net::ERR/.test(m.text())) consoleErrors.push(m.text()); });
 
   await pg.addInitScript(() => {
+    try { localStorage.setItem('lp_onboarded', 'true'); localStorage.setItem('lp_seenVersion', '"2.0"'); } catch {}
     window.__said = []; window.__toasts = [];
     window.__speech = []; // timeline of speak/cancel, to spot lines cancelled right after being queued
     const ss = { speak: u => { window.__said.push(u.text); window.__speech.push(['speak', u.text, performance.now()]); }, cancel() { window.__speech.push(['cancel', '', performance.now()]); }, pause() { }, resume() { }, getVoices: () => [], speaking: false, pending: false, addEventListener() { }, onvoiceschanged: null };
