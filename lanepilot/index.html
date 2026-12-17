@@ -222,6 +222,9 @@ select.inp{appearance:none;-webkit-appearance:none}
 .vstyles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .vs{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:16px;background:var(--glass2);border:2px solid var(--line)}
 .vs span{grid-row:span 2;font-size:24px}.vs b{font-size:14px}.vs small{color:var(--mut);font-size:11.5px;line-height:1.25}
+.vrow{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}.vrow:last-child{border-bottom:0}
+.vrow b{font-size:14px;display:flex;align-items:center;gap:6px}.vrow small{grid-column:1;color:var(--mut);font-size:11.5px}.vrow .cb{grid-row:1/span 2;grid-column:2}
+.vrow.on{background:rgba(37,99,235,.22);box-shadow:inset 3px 0 0 var(--acc)}
 .vs.on{border-color:var(--acc);background:rgba(37,99,235,.2)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.3);padding:4px;border-radius:14px}
 .seg button{height:42px;border-radius:11px;font-weight:700;font-size:14px;color:var(--mut)}.seg button.on{background:var(--acc2);color:#fff}
@@ -876,8 +879,9 @@ $('#muteBtn').onclick = () => { S.voice = !S.voice; store.set('voice', S.voice);
 updMute();
 
 /* ---------------- voice personality ---------------- */
-const VP_DEFAULT = { style: 'calm', verb: 'normal', rate: 1, pitch: 1, voice: '', gender: '', accent: 'en-GB', name: '', nag: true, cams: true, salik: true, reports: true, desc: '', clipsOn: true };
+const VP_DEFAULT = { style: 'calm', verb: 'normal', rate: 1, pitch: 1, voice: '', gender: '', accent: '', name: '', nag: true, cams: true, salik: true, reports: true, desc: '', clipsOn: true };
 S.vp = Object.assign({}, VP_DEFAULT, store.get('vp', {}));
+if (S.vp.accent === 'en-GB' && !S.vp.desc) S.vp.accent = ''; // old default
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const nm = (always) => S.vp.name && (always || Math.random() < .4) ? `, ${S.vp.name}` : '';
 const lanes = k => k === 1 ? 'one lane' : `${k} lanes`;
@@ -914,16 +918,29 @@ function laneSay(adv, li) {
   if (adv.moves === 0) return T().ok();
   return laneGroupText(li) + '.';
 }
-const FEMALE = /Samantha|Karen|Serena|Moira|Tessa|Fiona|Victoria|Kate|Female|Zira|Susan|Allison|Ava|Martha|Catherine|Nicky|Stephanie|Libby|Sonia|Natasha|Veena|Hazel/i;
-const MALE = /Daniel|Arthur|Alex\b|Fred|Male|David|Mark|Oliver|Rishi|Aaron|Gordon|Tom\b|Lee\b|Reed|Ryan|Thomas|George|William|Guy/i;
+const FEMALE = /Ava\b|Zoe|Joelle|Noelle|Samantha|Karen|Serena|Moira|Tessa|Fiona|Victoria|Kate|Female|Zira|Susan|Allison|Ava|Martha|Catherine|Nicky|Stephanie|Libby|Sonia|Natasha|Veena|Hazel/i;
+const MALE = /Evan|Nathan|Daniel|Arthur|Alex\b|Fred|Male|David|Mark|Oliver|Rishi|Aaron|Gordon|Tom\b|Lee\b|Reed|Ryan|Thomas|George|William|Guy/i;
 function englishVoices() { try { return (speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang)); } catch { return []; } }
+// Rank voices: modern natural ones first, old/robotic/novelty ones last
+const NATURAL = /Ava|Zoe|Evan|Nathan|Joelle|Noelle|Samantha|Allison|Susan|Tom\b|Serena|Kate|Stephanie|Martha|Aaron|Nicky|Jamie|Siri|Karen|Tessa|Libby|Sonia|Ryan|Natasha|Google US English|Google UK English Female/i;
+const OLD = /Daniel|Fred|Albert|Ralph|Junior|Kathy|Princess|Grandpa|Grandma|Eddy|Flo\b|Reed|Rocko|Sandy|Shelley|Bad News|Good News|Bahh|Bells|Boing|Bubbles|Cellos|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Hysterical|Deranged|Pipe Organ/i;
+function voiceScore(v) {
+  const id = v.name + ' ' + (v.voiceURI || '');
+  let sc = 0;
+  if (/premium/i.test(id)) sc += 100; else if (/enhanced|neural|natural/i.test(id)) sc += 70;
+  if (NATURAL.test(v.name)) sc += 40;
+  if (OLD.test(v.name)) sc -= 200;
+  if (S.vp.accent && v.lang.replace('_', '-').toLowerCase().startsWith(S.vp.accent.toLowerCase())) sc += 15;
+  const g = S.vp.gender === 'female' ? FEMALE : S.vp.gender === 'male' ? MALE : null;
+  if (g && g.test(v.name) && !(g === MALE && FEMALE.test(v.name))) sc += 60;
+  if (/^en[-_](US|GB|AU|IE)/i.test(v.lang)) sc += 5;
+  return sc;
+}
+function rankedVoices() { return englishVoices().map(v => ({ v, sc: voiceScore(v) })).sort((a, b) => b.sc - a.sc); }
 function chooseVoice() {
   const vs = englishVoices(); if (!vs.length) return null;
   if (S.vp.voice) { const v = vs.find(v => v.voiceURI === S.vp.voice); if (v) return v; }
-  const acc = vs.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(S.vp.accent.toLowerCase()));
-  const pool = acc.length ? acc : vs;
-  const g = S.vp.gender === 'female' ? FEMALE : S.vp.gender === 'male' ? MALE : null;
-  return (g && pool.find(v => g.test(v.name) && !(g === MALE && FEMALE.test(v.name)))) || pool.find(v => /Samantha|Daniel|Google UK English|Serena|Karen/i.test(v.name)) || pool[0];
+  return rankedVoices()[0].v;
 }
 function parseDesc(t) {
   t = ' ' + t.toLowerCase() + ' ';
@@ -966,7 +983,9 @@ function voiceSheet(msg) {
     <div class="sec2">How much it says</div>
     <div class="seg"><button data-v="brief" class="${v.verb === 'brief' ? 'on' : ''}">✂️ Short & sweet</button><button data-v="normal" class="${v.verb !== 'brief' ? 'on' : ''}">📋 Full details</button></div>
     <div class="sec2">Voice</div>
-    <select id="vVoice" class="inp"><option value="">Automatic${v.gender ? ' (' + v.gender + ')' : ''}</option>${vs.map(x => `<option value="${esc(x.voiceURI)}" ${x.voiceURI === v.voice ? 'selected' : ''}>${esc(x.name)} · ${esc(x.lang)}</option>`).join('')}</select>
+    <div class="mut" style="font-size:12.5px;margin:0 2px 8px">Tap ▶ to hear a voice, tap the name to use it. ⭐ = natural-sounding.</div>
+    <div id="vList" class="brief" style="max-height:34vh"></div>
+    <div class="mut" style="font-size:12px;margin:8px 2px 0">💡 Want an even better voice? On iPhone go to Settings → Accessibility → Spoken Content → Voices → English and download a "Premium" voice like Ava or Zoe. It'll appear here.</div>
     <label class="slide"><span>Speed</span><input type="range" id="vRate" min="0.7" max="1.4" step="0.05" value="${v.rate}"></label>
     <label class="slide"><span>Pitch</span><input type="range" id="vPitch" min="0.6" max="1.5" step="0.05" value="${v.pitch}"></label>
     <input id="vName" class="inp" maxlength="20" placeholder="What should it call you? (optional)" value="${esc(v.name)}">
@@ -989,7 +1008,16 @@ function voiceSheet(msg) {
   $('#vTest').onclick = () => say(sampleLine(), true);
   document.querySelectorAll('.vs').forEach(b => b.onclick = () => { S.vp.style = b.dataset.s; saveVP(); refresh(); say(sampleLine(), true); });
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.vp.verb = b.dataset.v; saveVP(); refresh(); });
-  $('#vVoice').onchange = e => { S.vp.voice = e.target.value; saveVP(); say(sampleLine(), true); };
+  const vl = $('#vList'), ranked = rankedVoices().slice(0, 12), auto = rankedVoices()[0]?.v;
+  const flag = l => ({ US: '🇺🇸', GB: '🇬🇧', AU: '🇦🇺', IE: '🇮🇪', IN: '🇮🇳', ZA: '🇿🇦', NZ: '🇳🇿' }[(l.split(/[-_]/)[1] || '').toUpperCase()] || '🌐');
+  vl.innerHTML = `<div class="vrow ${!S.vp.voice ? 'on' : ''}" data-u=""><b>✨ Automatic</b><small>${auto ? 'Best on this phone: ' + esc(auto.name) : 'Your phone\'s default voice'}</small></div>` +
+    (ranked.length ? ranked.map(({ v: x, sc }) => `<div class="vrow ${x.voiceURI === S.vp.voice ? 'on' : ''}" data-u="${esc(x.voiceURI)}"><b>${flag(x.lang)} ${esc(x.name.replace(/\s*\((Enhanced|Premium)\)/i, ''))}${sc >= 40 ? ' ⭐' : ''}${/premium|enhanced/i.test(x.name + x.voiceURI) ? ' <span class="tag calm">HQ</span>' : ''}</b><small>${esc(x.lang)}</small><button class="cb" data-p="${esc(x.voiceURI)}" aria-label="Play">▶</button></div>`).join('')
+      : '<div class="vrow"><small>No voices found yet. They load a moment after the app opens.</small></div>');
+  vl.querySelectorAll('.vrow[data-u]').forEach(r => r.onclick = e => {
+    if (e.target.closest('[data-p]')) return;
+    S.vp.voice = r.dataset.u; saveVP(); vl.querySelectorAll('.vrow').forEach(x => x.classList.toggle('on', x === r)); say(sampleLine(), true);
+  });
+  vl.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const keep = S.vp.voice; S.vp.voice = b.dataset.p; say(sampleLine(), true); S.vp.voice = keep; });
   $('#vRate').onchange = e => { S.vp.rate = +e.target.value; saveVP(); say(sampleLine(), true); };
   $('#vPitch').onchange = e => { S.vp.pitch = +e.target.value; saveVP(); say(sampleLine(), true); };
   $('#vName').onchange = e => { S.vp.name = e.target.value.trim().slice(0, 20); saveVP(); };
@@ -1097,7 +1125,7 @@ function say(text, urgent, clips) {
 function speak(text) {
   if (!text || !('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = S.vp.rate * 1.03; u.pitch = S.vp.pitch; u.lang = S.vp.accent;
+  u.rate = S.vp.rate * 1.03; u.pitch = S.vp.pitch; u.lang = S.vp.accent || 'en-US';
   const v = chooseVoice(); if (v) { u.voice = v; u.lang = v.lang; }
   speechSynthesis.speak(u);
 }
