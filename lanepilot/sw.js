@@ -1,5 +1,5 @@
 /* LanePilot service worker: offline app shell + recent map tiles */
-const VERSION = '1.0.1';
+const VERSION = '2.0.0';
 const SHELL = 'lp-shell-' + VERSION, TILES = 'lp-tiles-v1', TILE_MAX = 1500;
 const CORE = ['./', './index.html', './manifest.webmanifest', './pwa.js', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const EXT = ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',

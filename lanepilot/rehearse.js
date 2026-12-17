@@ -10,6 +10,7 @@
   })[k];
   const css = document.createElement('style');
   css.textContent = `
+#rehBtn{background:linear-gradient(135deg,rgba(139,92,246,.38),rgba(59,130,246,.3));border-color:rgba(167,139,250,.55)}
 body.lp-reh #bottom,body.lp-reh #fabs,body.lp-reh #speedo,body.lp-reh #search,body.lp-reh #recenter{display:none!important}
 #rhCard{position:fixed;z-index:60;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);max-width:580px;margin:0 auto;border-radius:22px;padding:12px 14px 12px;
  background:var(--glass,rgba(14,19,30,.78));backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.1);
